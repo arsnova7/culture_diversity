@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* 눈이 편한 차분한 초록 계열 (index.html의 플래시카드 색과 맞춤) */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #2f7d5b 0%, #1b4332 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f0f7f2; color: #1b4332; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #cfe8d8; color: #1b4332; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #1f6b46; background: #e3f1e8; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #1f6b46; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #2e7d5b; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 8, title: "다문화 가족 정책" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 돌봄민주주의가 요구하는 '정치적 평등의 조건'은? [교재 8장 8.1절]", "a": "봉건제(자유민주주의)나 자본주의 시장(사회민주주의)을 넘어, '돌봄이 배제된 사회·경제 질서에 대한 도전'입니다."},
+    {"q": "★★★ 자유민주주의, 사회민주주의, 돌봄민주주의에서 바라보는 '민주시민의 상'은? [교재 8장 8.1절]", "a": "자유민주주의는 '자유인', 사회민주주의는 '노동자', 돌봄민주주의는 모든 인간이 서로를 돌보는 존재인 '돌봄인'입니다."},
+    {"q": "★★★ 돌봄민주주의에서 정치적 평등을 제도화하는 핵심 기제는? [교재 8장 8.1절]", "a": "자유시장의 시장제도나 노동 중심 복지제도에 대응하는 '함께돌봄책임제도'입니다."},
+    {"q": "★★☆ 사회민주주의 체제에서 정치적 평등의 핵심 가치와 제도화 방식은? [교재 8장 8.1절]", "a": "핵심 가치는 '노동'이며, 사회보험 등 '노동 중심의 복지제도'를 통해 평등을 제도화했습니다."},
+    {"q": "★★★ 돌봄민주주의가 '민주화의 정치적 동력'으로 파악하는 주체는? [워크북 8장]", "a": "돌봄을 받는 권리와 돌보는 책임을 민주적 시민권의 본질로 실천하는 '돌봄인'입니다."},
+    {"q": "★★☆ 돌봄민주주의 관점에서 가족 내 젠더 불평등과 돌봄을 바라보는 시각은? [교재 8장 8.1절]", "a": "돌봄은 젠더, 인종, 계급의 차별과 모순이 집약된 바로미터이며, 사적 영역에 방치하지 않고 공적 영역에서 '함께 돌봄'으로 재편해야 합니다."},
+    {"q": "★★★ 한국 다문화 정책의 역사적 발전 3단계 순서는? [교재 8장 8.2절]", "a": "정책기반 형성기(2000년대 말) → 정책 추진기(2010년대 전반) → 정책 심화기(2018년 이후) 순입니다."},
+    {"q": "★★☆ 2006년 4월 정부 부처 합동으로 발표되어 다문화가족 정책의 물꼬를 튼 종합대책은? [교재 8장 8.2절]", "a": "'여성결혼이민자 가족 및 혼혈인·이주자 사회통합 지원방안'입니다."},
+    {"q": "★★★ 우리나라에서 「다문화가족지원법」이 제정된 연도와 월은? [교재 8장 8.2절]", "a": "2008년 3월입니다."},
+    {"q": "★★★ 제1차 다문화가족정책 기본계획(2010~2012)의 공식 비전은? [교재 8장 8.2절]", "a": "'열린 다문화사회로 성숙한 세계국가 구현'입니다."},
+    {"q": "★★★ 제2차 다문화가족정책 기본계획(2013~2017)의 공식 비전은? [워크북 8장]", "a": "'활기찬 다문화가족, 함께하는 사회'입니다."},
+    {"q": "★★★ 제3차 다문화가족정책 기본계획(2018~2022)의 공식 비전은? [교재 8장 8.2절]", "a": "'참여와 공존의 열린 다문화사회'입니다."},
+    {"q": "★★★ 제4차 다문화가족정책 기본계획(2023~2027)의 공식 비전은? [강의록 8강]", "a": "'다문화가족과 함께 성장하는 조화로운 사회'입니다."},
+    {"q": "★★☆ 2009년 출범한 '다문화가족정책위원회'의 위원장과 실무위원장은? [강의록 8강]", "a": "위원장은 국무총리, 실무위원장은 주무부처인 여성가족부 장관입니다."},
+    {"q": "★★☆ 2024년 정책 분절성을 극복하기 위해 외국인 정책과 다문화 정책을 일원화한 총리 소속 기구는? [강의록 8강]", "a": "'외국인·다문화정책위원회'입니다."},
+    {"q": "★★★ 「다문화가족지원법」 제12조에 규정된 핵심 일선 실천 기관은? [교재 8장 8.2절]", "a": "국가 및 지자체가 설치·운영하는 '다문화가족지원센터(현 가족센터)'입니다."},
+    {"q": "★★☆ 복권수익금 일부를 다문화가족 지원사업에 사용하도록 규정한 법률 조항은? [교재 8장 8.2절]", "a": "「복권 및 복권기금법」 제23조 제3항 제3호입니다."},
+    {"q": "★★☆ 국민과 재한외국인이 서로의 역사·문화를 이해하고 불합리한 제도를 시정하도록 명시한 법률은? [교재 8장 8.2절]", "a": "「재한외국인 처우 기본법」(제18조)입니다."},
+    {"q": "★★☆ 농어촌에 거주하는 다문화가족의 복지 증진과 안정적 정착을 특별히 지원하도록 규정한 법률은? [교재 8장 8.2절]", "a": "「농어업인 삶의 질 향상 및 농어촌지역 개발촉진에 관한 특별법」(제18조의2)입니다."},
+    {"q": "★★☆ 지방자치단체가 '다문화가족 지원 조례'를 제정할 수 있는 헌법적 근거는? [교재 8장 8.2절]", "a": "지자체의 주민 복리 사무 처리 및 자치 규정(조례) 제정 권한을 명시한 '헌법 제117조'입니다."},
+    {"q": "★★★ 다문화가족지원센터가 2021년부터 '가족센터'로 명칭을 통합 변경한 핵심 취지는? [강의록 8강]", "a": "'다문화'라는 용어가 특정 대상을 구별 짓고 낙인화하는 부작용을 해소하고, 모든 가족을 아우르는 보편적 서비스를 제공하기 위함입니다."},
+    {"q": "★★☆ 건강가정지원센터와 통합하여 운영되는 다문화가족지원센터의 운영 유형은? [교재 8장 8.2절]", "a": "다문화 단독의 '일반형'과 구분되는 '확대형'입니다."},
+    {"q": "★★☆ 다문화가족 사업의 총괄 전달체계에서 매뉴얼 개발, 교육, 평가를 전담하는 공공기관은? [교재 8장 8.2절]", "a": "여성가족부 산하의 '한국건강가정진흥원'입니다."},
+    {"q": "★★★ 다문화가족지원센터(가족센터)의 5대 주요 운영 사업 영역은? [강의요약]", "a": "가족 영역, 성평등·인권 영역, 사회통합 영역, 상담 영역, 홍보 및 자원연계 영역입니다."},
+    {"q": "★★★ 다문화가족지원센터 '성평등·인권 영역'의 공통 필수 사업은? [교재 8장 8.2절]", "a": "가족 내 성평등 교육, 다문화이해교육, 폭력피해 예방교육 등 인권감수성 향상 사업입니다."},
+    {"q": "★★★ 다문화가족지원센터 '가족 영역'의 공통 필수 사업 2가지는? [교재 8장 8.2절]", "a": "영유아기 자녀를 위한 '이중언어가족환경 조성사업'과 '학령기 자녀 입학·입시 정보 제공'입니다."},
+    {"q": "★★☆ 다문화가족지원센터 '사회통합 영역'의 대표적 세부 사업은? [교재 8장 8.2절]", "a": "취업기초소양교육, 직업훈련 연계, 다문화가족 나눔봉사단 활동 등 지역사회 참여 사업입니다."},
+    {"q": "★★★ 교재에서 지적하는 다문화가족 지원 체계의 5대 한계점은? [교재 8장 8.2절]", "a": "접근성 문제(농어촌), 부처 간 중복성과 비효율성, 통합기관의 방향성 부재, 가족 이데올로기 강화, 돌봄민주주의적 접근 부재입니다."},
+    {"q": "★★☆ 다문화 정책이 여성에게 전통적 모성과 가사 수행만을 훈육하여 가부장제를 재생산한다는 비판은? [교재 8장 8.2절]", "a": "정상가족 규범에 갇힌 '가족 이데올로기의 강화' 문제입니다."},
+    {"q": "★★★ 다문화가족 아동·청소년 중 '중도입국 자녀'의 정확한 개념은? [교재 8장 8.2절]", "a": "결혼이민자가 재혼하여 본국의 자녀를 입국시키거나, 외국인 부모의 본국에서 성장하다가 청소년기에 입국한 자녀입니다."},
+    {"q": "★★☆ 다문화가족 아동·청소년 중 '외국인 가정 자녀'의 정의는? [교재 8장 8.2절]", "a": "부모 양쪽 모두 대한민국 국적이 아닌 외국인 사이에서 출생한 자녀입니다."},
+    {"q": "★★☆ 다문화가족 '국내출생 자녀'가 겪는 대표적인 적응 및 내적 갈등은? [교재 8장 8.2절]", "a": "언어 자극 부족에 따른 학업 성취 곤란과 학교 내 차별 및 소외로 인한 정체성 혼란입니다."},
+    {"q": "★★★ 다문화가족 '중도입국 청소년'이 겪는 가장 두드러진 입국 초기 장벽은? [교재 8장 8.2절]", "a": "사전 한국어 학습 결여에 따른 공교육 진입 및 학교 편입학의 곤란과 사회문화적 부적응입니다."},
+    {"q": "★★☆ 전국 다문화가족 실태조사에서 만 6~24세 자녀 양육의 가장 큰 어려움(1위)은? [강의록 8강]", "a": "사교육비와 용돈 등 자녀 성장에 따른 '교육비 및 양육 비용 부담(약 25%)'입니다."},
+    {"q": "★★★ 다문화가족 자녀들이 경험한 차별 행위자 중 압도적 1위(80% 이상)는? [강의록 8강]", "a": "학교 내 또래 집단인 '친구(학급 동료 포함)'입니다."},
+    {"q": "★★★ 다문화가족 자녀가 차별을 겪었을 때 보인 가장 흔한 대응 방식(50% 이상)은? [강의록 8강]", "a": "공식 구제 절차를 밟지 못하고 '옳지 않다고 생각했지만 참았다'입니다."},
+    {"q": "★★☆ 다문화가족 자녀가 학교를 중도에 그만둔 이유 중 가장 높은 응답은? [강의록 8강]", "a": "또래 관계 부적응과 소외감이 복합 투영된 '그냥 다니기 싫어서(50~60% 이상)'입니다."},
+    {"q": "★★☆ '식탁 위의 다문화주의(부티크 다문화주의)'가 비판받는 이유는? [강의록 8강]", "a": "전통 음식 맛보기나 의상 체험 등 피상적 이벤트에 치중하여, 소수자의 실질적 권리와 불평등 구조를 은폐하기 때문입니다."},
+    {"q": "★★★ 2003년 12월 3일 서울 프레스센터에서 '다문화가족'이라는 용어를 최초로 제안한 주체는? [강의요약]", "a": "혼혈인 차별 개선을 위해 기자회견을 열었던 기독교계 시민단체 '하이패밀리'입니다."},
+    {"q": "★★☆ '다문화가정(다문화가족)'이 국가의 공식 제도권 용어로 확립된 계기는? [교재 8장 8.3절]", "a": "2006년 정부 합동 대책 및 교육인적자원부의 '다문화가정 자녀 교육지원대책' 발표를 통해서입니다."},
+    {"q": "★★☆ 2006년 방한하여 한국 사회의 피부색 차별과 혼혈인 배제 문제를 전 국민적으로 공론화시킨 인물은? [교재 8장 8.3절]", "a": "아프리카계 미국인 슈퍼볼 MVP 미식축구 선수 '하인스 워드(Hines Ward)'입니다."},
+    {"q": "★★☆ 김희경의 저서 『이상한 정상가족』이 다문화 라벨링에 대해 던진 통찰은? [강의록 8강]", "a": "'다문화'라는 명칭 자체가 아이들을 정상가족 바깥의 결핍 집단으로 구별 짓고 배제하는 낙인이 될 수 있다는 점입니다."},
+    {"q": "★★★ 대한민국 국적법상 다문화가족 자녀의 국적 취득 원칙은? [기말 기출]", "a": "'부모양계혈통주의'에 따라, 출생 당시 부모 중 한쪽이라도 한국인이면 출생과 동시에 대한민국 국적을 취득합니다."},
+    {"q": "★★★ 다문화가족지원센터의 기본 사업에 해당하지 않는 업무는? [기말 기출]", "a": "출입국 당국을 위한 '외국인 근로자 강제단속 지원' 등 단속 업무입니다(센터는 복지 및 지원 기관)."},
+    {"q": "★★☆ 2025년 출제 키워드인 '다문화 정책 심화기(제3차 기본계획 이후)'의 핵심 지향은? [워크북 8장]", "a": "초기 정착 지원을 넘어, 장기 정착에 부응하는 역량 강화와 사회적 '참여와 공존'의 실현입니다."},
+    {"q": "★★☆ 2025년 출제 키워드인 '다문화주의 모델'이 다문화 학생 교육에 요구하는 핵심은? [교재 8장 8.3절]", "a": "일방적 한국어 동화를 강요하지 않고, 부모의 이중언어와 문화적 배경을 사회적 자산으로 승인하고 공존 역량을 키우는 것입니다."},
+    {"q": "★★☆ 2025년 출제 키워드인 '차별적 배제모델'이 다문화 정책에 남긴 잔재의 예시는? [교재 8장 8.2절]", "a": "한국인과 결혼한 가정만 선별 지원하고, 순수 외국인 가정이나 미등록 이주 아동을 지원 대상에서 철저히 배제하는 것입니다."},
+    {"q": "★★☆ 2025년 출제 키워드인 '가치공동체(연대)' 관점에서 다문화가족 정책이 나아갈 길은? [교재 8장 8.1절]", "a": "이주민을 시혜적 수혜자로 가두지 않고, 선주민과 함께 돌봄과 권리를 나누는 주체적 시민으로 연대하는 것입니다."},
+    {"q": "★★☆ 2025년 출제 키워드인 '체계(시스템)'적 관점에서 가족센터가 해결해야 할 당면 과제는? [교재 8장 8.2절]", "a": "부처 간 분절성과 사업 중복을 해소하고 대상자 중심의 통합적 원스톱 사례관리 체계를 구축하는 것입니다."},
+    {"q": "★★★ 8강에서 사회복지사가 견지해야 할 궁극적 실천 사명은? [교재 8장 8.1절]", "a": "정상가족 이데올로기와 낙인을 해체하고, 돌봄민주주의 원칙에 따라 모든 형태의 가족이 평등하게 존중받도록 제도적 개혁에 연대하는 것입니다."}
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '장 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '장 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,120})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+    .header .score-text { margin-top: 6px; color: #166534; font-size: 1rem; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+    .result-score { margin: 6px 0 4px; font-size: 3.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .result-detail { margin: 0 0 10px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    #result-msg { margin: 0 0 18px; line-height: 1.6; word-break: keep-all; color: #14213d; font-weight: 600; }
+    .missed { text-align: left; margin: 0 0 18px; padding: 10px 16px; border: 1px solid #e0e7f1; border-radius: 10px; }
+    .missed summary { cursor: pointer; font-weight: 700; color: #14213d; padding: 4px 0; }
+    .missed ol { margin: 10px 0 4px; padding-left: 26px; font-size: 0.95rem; line-height: 1.55; word-break: keep-all; color: #2f3640; }
+    .missed li { margin-bottom: 8px; }
+
+    /* 문제 화면 아래의 목록으로 돌아가기 버튼 */
+    .list-btn { width: 100%; padding: 14px; margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: white; color: #14213d; font-family: inherit; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .list-btn:hover { background: #f3f6fa; }
+    .list-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+            <p id="score-text" class="score-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+
+        <button class="list-btn" type="button" onclick="goList()">🏠 목록으로 돌아가기</button>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2 id="result-title">🎊 학습을 마쳤습니다!</h2>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-detail" class="result-detail"></p>
+        <p id="result-msg"></p>
+        <details id="missed-details" class="missed">
+            <summary id="missed-summary"></summary>
+            <ol id="missed-list"></ol>
+        </details>
+        <button id="retry-missed-btn" class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="retryMissed()"></button>
+        <button class="result-btn" type="button" onclick="retryAll()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 5, title: "국제결혼 이민자와 사회복지 이슈" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+           "type": "워크북",
+        "q": "선진국의 저출산·고령화 현상에 따른 노동력 부족과 개발도상국의 노동력 과밀로 인해 발생하는 이주의 원인은? [워크북 5장]",
+        "o": ["국가행정적 요인", "경제적 요인", "환경적 요인", "인구학적 요인"],
+        "a": 3,
+        "h": "출산율 저하 및 인구 고령화와 관련된 인구 구조의 불균형 요인을 찾아보세요.",
+        "e": "선진국의 저출산·고령화로 인한 노동력 부족과 개도국의 노동력 과밀이 맞물려 인구가 이동하는 것은 인구학적 요인에 해당합니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "이주(Migration)의 학술적 정의에 대한 설명으로 가장 옳은 것은? [교재 5장 5.1절]",
+        "o": ["반드시 영구적인 국적 취득을 목적으로 국경을 넘는 행위만을 의미한다.", "국경을 넘었거나 특정 국가 내에서 이동하는 것으로, 기간·구성·원인에 상관없이 모든 인구 이동을 포괄한다.", "관광이나 단기 친지 방문과 완전히 동일한 개념이다.", "오직 정치적 박해를 피하기 위한 강제 이동만을 뜻한다."],
+        "a": 1,
+        "h": "국경 횡단 및 국내 이동, 자발적·비자발적 이동을 모두 아우르는 포괄적 성격을 생각하세요.",
+        "e": "이주는 국경을 넘었거나 특정 국가 내에서 사람이나 집단이 이동하는 것으로, 기간, 구성, 원인에 상관없이 모든 형태의 인구 이동을 포괄합니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "전 세계 인구 중 이주자가 차지하는 규모와 비율을 나타낸 통계적 설명으로 옳은 것은? [교재 5장 5.1절]",
+        "o": ["전 세계 이주자는 약 1억 명으로 70명 중 1명 꼴이다.", "국내외 이주를 포함한 전 세계 이주자는 약 10억 명으로 인류 7명 중 1명에 달한다.", "이주자는 오직 난민 수용국에만 집중되어 전체의 0.1% 미만이다.", "지구화 이후 국가 간 이동이 차단되어 이주자 수가 급감하고 있다."],
+        "a": 1,
+        "h": "약 10억 명, 7명 중 1명이라는 글로벌 통계를 떠올려 보세요.",
+        "e": "국내외 이주를 포함한 전 세계 이주자는 약 10억 명에 달하며, 이는 지구상에 살고 있는 인구 7명 중 1명이 이주자임을 의미합니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "1850년부터 1914년 사이에 증기선 발명으로 운임비가 낮아지고 아일랜드 감자 대기근 등이 겹치면서 활발히 일어난 대규모 이주 흐름은? [교재 5장 5.1절]",
+        "o": ["대서양 횡단 이주", "태평양 횡단 이주", "인도양 연안 이주", "지중해 남북 이주"],
+        "a": 0,
+        "h": "유럽에서 북아메리카(미국, 캐나다)로 바다를 건너간 대규모 인구 이동입니다.",
+        "e": "1850~1914년 감자 대기근과 증기선 발명에 따른 운임비 인하로 유럽에서 북미로 향하는 '대서양 횡단 이주'가 활발하게 일어났습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "UN 국제이주기구(IOM)가 제시한 이주의 6대 원인 중, 빈약한 정부와 부패, 열악한 교육 및 보건 복지 인프라로 인해 발생하는 요인은? [교재 5장 5.1절]",
+        "o": ["경제적 요인", "국가행정적 요인", "환경적 요인", "다국가적 네트워크 요인"],
+        "a": 1,
+        "h": "정부의 통치 역량 부족이나 공공 서비스의 결핍과 직결된 요인을 찾으세요.",
+        "e": "부패한 정부, 열악한 사회적 인프라, 교육 및 복지 제도의 부재로 인해 더 나은 환경을 찾아 떠나는 것은 국가행정적 요인입니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "해외에 먼저 정착한 가족이나 친척, 지인들과의 교류가 촉매가 되어 다음 이주를 촉진하고 용이하게 만드는 이주의 원인은? [교재 5장 5.1절]",
+        "o": ["분쟁 요인", "환경적 요인", "다국가적 네트워크 요인", "국가행정적 요인"],
+        "a": 2,
+        "h": "국경을 넘는 인간관계망과 연결망을 뜻하는 개념입니다.",
+        "e": "이미 다른 나라에 이주한 친인척과의 교류와 연결망을 통해 정보와 정착 지원을 얻으며 이주가 촉진되는 것은 다국가적 네트워크 요인입니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "인류 역사에서 이주의 변천 과정을 순서대로 바르게 배열한 것은? [교재 5장 5.1절]",
+        "o": ["확산과 충돌 - 이동과 적응 - 네트워크 형성 - 국가의 관리와 통제", "이동과 적응 - 확산과 충돌 - 국가의 관리와 통제 - 네트워크 형성", "국가의 관리와 통제 - 이동과 적응 - 확산과 충돌 - 네트워크 형성", "네트워크 형성 - 국가의 관리와 통제 - 확산과 충돌 - 이동과 적응"],
+        "a": 1,
+        "h": "수렵채집기, 농경사회, 근대 국민국가, 현대 정보통신 발달기의 순서입니다.",
+        "e": "이주의 역사는 수렵채집기의 이동과 적응, 농경사회의 확산과 충돌, 국민국가 시기의 관리와 통제(여권), 현대 디지털 시기의 네트워크 형성 순으로 변천했습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "농경사회의 등장과 함께 나타난 이주의 주된 특징은? [교재 5장 5.1절]",
+        "o": ["사이버 공간을 통한 가상 이민", "농경에 적합한 토지를 찾아 이동하면서 기존 선주민과의 확산과 충돌 발생", "전 지구적 차원의 비자 발급 심사", "국민국가의 여권 통제를 통한 입출국 규제"],
+        "a": 1,
+        "h": "농토 개간과 정착 과정에서 토착 집단과 빚어졌던 마찰을 떠올려 보세요.",
+        "e": "농경사회가 되면서 농사를 지을 수 있는 환경과 토양을 찾아 인구가 이동·확산되었고, 이 과정에서 기존 선주민 집단과의 충돌과 갈등이 빈번해졌습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "근대 국민국가(Nation-State)의 탄생이 이주 현상에 가져온 결정적 변화는? [교재 5장 5.1절]",
+        "o": ["모든 국경의 완전한 철폐와 자유 통행", "여권(Passport)과 영주권 등을 통한 국가의 제도적 관리와 통제 시작", "부족 간의 자연스러운 무비자 이주 허용", "국제결혼의 전면적 금지"],
+        "a": 1,
+        "h": "국경선을 넘기 위해 국가가 발행한 공적 신분 증명서가 필수가 된 시기입니다.",
+        "e": "근대 국민국가가 수립되면서 국경선을 엄격히 긋고, 여권과 비자, 영주권 제도를 통해 이주민의 출입국을 국가가 직접 관리하고 통제하기 시작했습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "일제강점기 초 하와이 사탕수수 농장에 단신으로 이주했던 조선인 남성 노동자들이 본국 여성과 혼인했던 역사적 방식은? [교재 5장 5.1절]",
+        "o": ["사진신부(Picture Bride)", "자유연애혼", "국제결혼중개업체 맞선", "대리 대리인 혼인"],
+        "a": 0,
+        "h": "사진 한 장만 보고 태평양을 건너 결혼을 결심했던 초기 한인 여성들의 이야기입니다.",
+        "e": "하와이에 단신으로 건너간 조선인 남성들은 본국 여성과 사진을 주고받고 혼인을 맺는 사진신부 방식을 통해 가정을 꾸렸습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "19세기 말부터 20세기 초 미국 정부가 아시아계 이주 남성 노동자들에게 사진신부를 통한 국제결혼을 장려했던 숨은 정책적 의도는? [교재 5장 5.1절]",
+        "o": ["아시아계 노동자의 미국 주류 백인 사회로의 완전한 동화를 촉진하기 위해", "아시아계 남성 노동자들로부터 백인 여성을 보호하고 장기적 동화를 막기 위한 수용국의 권력 장치", "모든 아시아인에게 즉시 미국 시민권을 부여하기 위해", "아시아 각국과의 군사적 동맹을 체결하기 위해"],
+        "a": 1,
+        "h": "백인 여성과의 혼인을 원천 차단하고 인종적 분리를 유지하려 했던 통제 기제입니다.",
+        "e": "미국은 아시아계 이주 남성들이 백인 여성과 통혼하여 주류 사회에 편입되는 것을 막고, 인종적 순수성과 경계를 유지하기 위한 권력 장치로 사진신부를 장려했습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "하와이 '사진신부' 국제결혼의 구조적 성격으로 가장 적절한 것은? [교재 5장 5.1절]",
+        "o": ["국적과 인종이 완전히 다른 이민족 간의 결합", "국적은 다르지만 동일 인종·동족 간에 벌어진 국제결혼이자 가족 전략", "미국 정부가 마련한 완전 무상 복지 지원 프로그램", "하와이 현지 원주민과의 동화를 위한 혼인 정책"],
+        "a": 1,
+        "h": "조선인이라는 동일 민족이지만 두 국가 간의 국경을 넘나든 혼인 형태였습니다.",
+        "e": "사진신부는 국적이 다른 동족 간의 결혼이자, 결혼 시장에서 불리한 위치에 있던 이주 남성들이 인종적 순수성과 정체성을 지키기 위해 취한 가족 전략이었습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "미국 의회가 1924년에 통과시켜 사진신부의 입국을 공식적으로 중단시킨 법률은? [교재 5장 5.1절]",
+        "o": ["동양인배척법(Oriental Exclusion Act)", "다문화가족지원법", "외국인처우기본법", "자유이민허용법"],
+        "a": 0,
+        "h": "아시아계 이민자의 유입을 전면 차단하기 위해 제정된 배타적 이민 통제법입니다.",
+        "e": "1910년경부터 본격화된 사진신부 이민은 미국 의회가 1924년 동양인배척법을 통과시키면서 공식적으로 중단되었습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "이주 관련 체계를 구성하는 3대 차원에 해당하지 않는 것은? [교재 5장 5.1절]",
+        "o": ["이주 체제(Migration Regime)", "이주 제도(Migration Institution)", "개별 이주자(Individual Migrant)", "세계 단일정부 기구"],
+        "a": 3,
+        "h": "거시적 법·통치 체제, 중범위적 중개 제도, 미시적 개인 행위자의 3차원입니다.",
+        "e": "이주 체계는 각국의 법과 통치체제인 이주 체제, 공식 기구 및 중개업자를 포함하는 이주 제도, 그리고 개인의 정체성과 조건을 지닌 개별 이주자의 결합으로 작동합니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "이주 관련 체계 중 공식적 국가 기구, 사설 중개업자, 비공식 네트워크를 포괄하며 이주 산업의 규모를 결정하는 차원은? [교재 5장 5.1절]",
+        "o": ["이주 제도", "이주 체제", "개별 이주자", "국제사법재판소"],
+        "a": 0,
+        "h": "결혼중개업체처럼 이주를 실질적으로 매개하고 상업화하는 기제입니다.",
+        "e": "이주 제도는 이주를 가능하게 하는 공식 기구, 중개업자, 네트워크 등을 망라하며, 이 제도의 팽창이 이주 산업의 규모를 결정짓습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '차별적 배제모델'의 관점에서 하와이 사진신부 정책에 내재된 권력의 의도는? [교재 5장 5.1절]",
+        "o": ["아시아계 노동자를 완전한 미국 시민으로 포섭하려 했다.", "아시아계 남성 노동자의 영구 정착과 주류 사회 동화를 차단하고 한시적 노동력으로만 통제하려 했다.", "백인과 아시아인 간의 혼혈 가정을 국가적으로 적극 장려했다.", "모든 아시아 국가와의 관세를 철폐하려 했다."],
+        "a": 1,
+        "h": "노동력은 이용하되 온전한 백인 주류 사회 성원으로의 진입은 원천 차단하는 모델입니다.",
+        "e": "차별적 배제모델의 맥락에서, 사진신부 정책은 아시아 남성 노동자가 백인 여성과 통혼하여 주류 사회에 진입하는 것을 차단하고 노동력만 통제하려는 수용국의 권력 장치였습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "보충",
+        "q": "현대 사회에서 국제결혼이 지속적으로 증가하게 된 개인적·기술적 배경 두 가지는? [교재 5장 5.1절]",
+        "o": ["전통적 혈통주의 강화와 농업 플랜테이션의 쇠퇴", "개인들의 문화적 상상력 증가와 글로벌 커뮤니케이션 시스템의 발달", "국한국가의 국경 장벽 강화와 인터넷 폐쇄", "외국인 노동자의 전면 추방과 종교적 배타주의"],
+        "a": 1,
+        "h": "외국 생활에 대한 로망과 전 지구적 통신 및 중개 플랫폼의 발달을 생각하세요.",
+        "e": "현대 국제결혼은 외국인과의 결합을 긍정적으로 그리는 개인들의 문화적 상상력 증대와, 소통을 가능하게 한 글로벌 커뮤니케이션 시스템의 발달로 인해 촉진되었습니다. [교재 5장 5.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "'이주의 여성화(Feminization of Migration)'에 대한 설명으로 옳은 것은? [워크북 5장]",
+        "o": ["송출국과 수용국 모두에서 생겨나는 여성의 높은 교육 수준에만 기인한다.", "이주하는 여성의 수가 남성을 압도하지 않는 현상을 뜻한다.", "신자유주의와 돌봄노동의 공동화로 인해 이주 여성이 증가한다.", "제3세계 농촌의 상업농업이 자급농업으로 전환되어 여성의 이주가 증가했다."],
+        "a": 2,
+        "h": "선진국 여성의 경제활동 증가로 인한 돌봄 공백(공동화)을 메우기 위해 이주 여성이 유입되는 현상입니다.",
+        "e": "이주의 여성화는 이주 여성의 수가 남성을 압도하는 현상으로, 신자유주의 경제 속에서 선진국의 돌봄노동 공동화와 제3세계 농촌의 상업화 등이 맞물려 발생합니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "지구화의 영향으로 개발도상국에서 나타난 빈곤과 실업으로부터 출발하여, 가계의 부담으로 여겨졌던 여성들이 새로운 생계 책임자로 나서며 이주하게 된 현상은? [워크북 5장]",
+        "o": ["생존의 남성화", "실존의 여성화", "생존의 여성화", "실존의 젠더화"],
+        "a": 2,
+        "h": "가족의 물리적 생존을 위해 여성이 국경을 넘어 돈을 버는 주체로 나서는 개념입니다.",
+        "e": "구조조정과 빈곤 속에서 가족의 생계를 유지하기 위해 제3세계 여성들이 국경을 넘어 노동 및 결혼 이주에 나서는 현상을 '생존의 여성화(feminization of survival)'라고 합니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "결혼이주를 선택하는 것은 특정한 성별 위계에서 또 다른 성별 위계로 이동하는 것을 의미한다. 이러한 맥락에서 한국 남성의 입장에서 가난한 국가 출신 이주 여성과의 결혼을 설명하는 용어는? [워크북 5장]",
+        "o": ["상향혼", "하향혼", "동등혼", "평향혼"],
+        "a": 1,
+        "h": "남성 우위의 성별 위계를 유지하고 가부장적 부계 혈통을 강화하기 쉬운 결혼 형태입니다.",
+        "e": "한국 남성의 입장에서 저개발국 여성과의 결혼은 남성 우위와 부계 권위를 확보하기 쉬운 하향혼(hypogamy)의 성격을 가집니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "콘스터블(N. Constable)이 가난한 국가 출신의 여성들이 보다 잘사는 국가로 결혼이주를 하는 현상을 설명하기 위해 사용한 개념은? [교재 5장 5.2절]",
+        "o": ["글로벌 상향혼(Global Hypergamy)", "로컬 하향혼", "초국적 수평혼", "인종적 순혈혼"],
+        "a": 0,
+        "h": "여성 개인이 아니라 소속 국가의 발전 수준을 기준으로 지위 상승을 꾀하는 혼인입니다.",
+        "e": "콘스터블은 가난한 국가의 여성이 발전 수준이 높은 부유한 국가의 남성과 결혼하는 현상을 '글로벌 상향혼'으로 명명했습니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "콘스터블이 정의한 '글로벌 상향혼'에서 '상향'의 진정한 의미는? [교재 5장 5.2절]",
+        "o": ["여성 개인의 학력이나 직업적 위계의 상승", "여성 개인이 아니라 그 여성이 소속된 국가의 경제 발전 수준의 상승", "남편 가문의 정치적 권력 상승", "이주 여성 본국의 화폐 가치 상승"],
+        "a": 1,
+        "h": "개인 대 개인의 신분 상승이 아니라 국가 발전 단계의 격차를 의미합니다.",
+        "e": "글로벌 상향혼에서 상향이란 여성 개인의 사회경제적 지위 상승이 아니라, 출신국과 수용국 간의 국가 발전 수준의 격차를 뜻합니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국 남성이 외국인 이주 여성과의 '하향혼'을 선택하는 주된 동기로 지적된 것은? [교재 5장 5.2절]",
+        "o": ["외국인 아내에게 모든 경제권과 가부장적 권력을 양도하기 위해", "남성 우위의 성별 위계를 유지하고 전통적인 가부장적 가족관계를 확고히 지키기 위해", "자신의 국적을 포기하고 처가 나라로 영구 이주하기 위해", "다문화주의 시민운동을 앞장서서 실천하기 위해"],
+        "a": 1,
+        "h": "국내 여성들과의 혼인 시장에서 밀려난 남성이 가부장적 권위를 유지하려는 심리입니다.",
+        "e": "한국 남성들의 하향혼 동기는 단일민족 정서 속에서도 외국인 여성을 통해 남성 위계와 부계 우위의 가부장적 권위를 지키려는 데 있습니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "사스키아 사센(S. Sassen)이 제시한 자본의 지구화와 여성 노동 참여의 3단계 중 '첫 번째 로컬 단계'의 특징은? [교재 5장 5.2절]",
+        "o": ["여성이 외국으로 건너가 파독 간호사로 일한다.", "농업 플랜테이션과 자원 개발에 남성은 임금 노동자로 고용되고, 여성은 식량 재생산과 가사 등 보이지 않는 생계 노동을 담당한다.", "여성이 첨단 IT 기업의 전문 경영인으로 대거 취업한다.", "수출자유지역 공장에서 여성이 노동조합을 결성해 파업을 주도한다."],
+        "a": 1,
+        "h": "플랜테이션 자본 진출 시 남성의 저임금 노동을 뒷받침하는 여성의 그림자 노동입니다.",
+        "e": "사센의 첫 단계(로컬)에서 자본이 농업 플랜테이션에 진출할 때 남성은 임금 노동자로, 여성은 가사와 식량 재생산 등 보이지 않는 그림자 노동자로 전락합니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "사센의 3단계 중 '두 번째 국가 단계'에서 다국적 제조업 자본이 개도국 수출자유지역 공장에 여성 노동자를 대량 고용한 이유는? [교재 5장 5.2절]",
+        "o": ["여성이 강한 노조 조직을 결성하여 임금 인상을 요구했기 때문", "여성을 값싸고 온순하며 저임금을 감내하고 노조를 잘 만들지 않는 노동자로 인식했기 때문", "남성 노동자의 고용을 법적으로 전면 금지했기 때문", "여성 노동자에게 무상의 최고급 사택을 제공할 수 있었기 때문"],
+        "a": 1,
+        "h": "의류나 전자 조립 등 경공업에서 저임금과 유순함을 착취하려 했던 자본의 전략입니다.",
+        "e": "국제 자본은 수출자유지역 공장에서 여성을 저임금을 견디고 노조 조직화에 소극적인 유순한 노동력으로 보아 의류·전자 조립 등에 대거 고용했습니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "사센의 3단계 중 '세 번째 글로벌 단계'의 대표적 역사적 사례로 언급된 한국 여성 노동자는? [교재 5장 5.2절]",
+        "o": ["1960~70년대 서독으로 파견된 파독 간호사", "조선 시대 의녀", "일제강점기 여성 독립운동가", "해방 직후의 여성 국회의원"],
+        "a": 0,
+        "h": "국가의 외채 상환과 가족 생계를 위해 해외로 파견되어 외화를 송금했던 여성들입니다.",
+        "e": "글로벌 단계에서는 국가 부채 해결과 가족 생계를 위해 여성이 직접 외국으로 수출되는데, 한국의 파독 간호사가 대표적인 사례입니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "2005년 대만 교육부 차관의 발언과 2006년 대만 국회의원의 '베트남 여성 오염 및 유전자 검사' 망언이 보여주는 본질적 억압 구조는? [교재 5장 5.2절]",
+        "o": ["결혼이주여성을 존엄한 인격체가 아닌 인종차별주의와 가부장적 도구로 취급하는 이중적 억압", "베트남 정부의 대만에 대한 일방적인 군사적 위협", "대만 사회의 완전한 다문화주의 법제화 완성", "외국인에 대한 완전한 이중국적 허용 정책"],
+        "a": 0,
+        "h": "소수자 여성을 차별적인 인종적 편견과 아이 낳는 도구(모성)로 격하시킨 폭력성입니다.",
+        "e": "대만의 사례는 결혼이주여성이 수용국에서 겪는 인종적 편견과 가부장적 도구화(모성성에 대한 통제)라는 이중적 차별과 억압의 현실을 적나라하게 보여줍니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "결혼이주여성이 출신국과 수용국 양쪽에서 공통으로 마주하게 되는 이중적 가부장제의 굴레는? [교재 5장 5.2절]",
+        "o": ["본국의 가부장적 아버지에 대한 희생 강요와 수용국의 가부장적 남편에 대한 순종 요구", "양국 정부로부터 주어지는 무조건적인 비과세 특권", "시댁과 친정 양쪽에서의 완전한 경제권 독점", "초국적 대기업의 임원으로 동시 임명"],
+        "a": 0,
+        "h": "가족을 먹여 살리라는 친정의 압박과 순종적인 며느리가 되라는 시댁의 압박입니다.",
+        "e": "결혼이주여성은 본국에서 가족 생계를 위해 희생하라는 가부장적 아버지의 요구를 받고 떠나와, 수용국에서는 순종을 강요하는 가부장적 남편을 만나는 구조적 희생자가 되기 쉽습니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국에 입국한 결혼이주여성이 가정 내에서 받게 되는 전형적인 역할 압박은? [교재 5장 5.2절]",
+        "o": ["한국말을 익히기도 전에 가사노동을 전담하고 시부모 눈에 드는 행동을 하라는 통제", "즉시 고액 연봉의 전문직으로 취업하라는 요구", "자신의 모국어만을 가정 내 공용어로 쓰라는 강요", "시댁의 모든 부동산 명의를 본인 앞으로 이전하라는 요구"],
+        "a": 0,
+        "h": "한국 가부장제 규범에 순응하는 전통적 아내와 며느리 역할을 일방적으로 강요받는 현실입니다.",
+        "e": "이주여성들은 언어와 문화가 낯선 상태에서 전통적 아내와 며느리로서 가사노동을 도맡고 가족의 눈에 들도록 순종하라는 통제를 받습니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "일부 사설 결혼중개업체가 홈페이지에서 우즈베키스탄이나 베트남 신부의 장점으로 홍보하며 사용한 단어들(남존여비, 여필종부, 순종 등)에 내포된 의식은? [교재 5장 5.2절]",
+        "o": ["양성평등과 여성의 사회적 주체성 존중", "남성우월주의와 가부장적 복종 관계를 전제로 한 성차별적 상상", "사회주의적 노동 영웅의 찬양", "소수자 인권 신장을 위한 시민 연대"],
+        "a": 1,
+        "h": "가부장적 한국 남성의 입맛에 맞추어 여성을 순종적 존재로 상품화한 문구입니다.",
+        "e": "중개업체 광고의 남존여비, 여필종부 같은 표현은 국제결혼을 남성우월주의적 지배 관계를 유지하는 도구로 상상하고 상품화하는 왜곡된 젠더 의식을 드러냅니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "김현미(2006) 교수가 지적한 '국제결혼의 전 지구적 젠더 정치학'이 발생하는 근본 메커니즘은? [교재 5장 5.2절]",
+        "o": ["모든 국가가 군대를 해체하고 평화 조약을 맺었기 때문에", "신자유주의 경제 속 여성의 빈곤화, 정부의 수출 주도 개발과 여성의 자원화, 성차별적 이주체제의 결합", "선진국 여성들이 개발도상국 남성과의 결혼을 전면 거부했기 때문에", "국제연합(UN)이 모든 국가의 국제결혼을 의무화했기 때문에"],
+        "a": 1,
+        "h": "신자유주의 자본주의와 가부장제가 결합하여 여성을 전 지구적으로 이동시키는 구조입니다.",
+        "e": "신자유주의 구조조정으로 인한 여성 빈곤, 국가의 여성 자원화 정책, 그리고 가부장적 결혼 수요가 맞물려 전 지구적 젠더 정치학을 만들어 냅니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '이주의 여성화' 현상이 가속화된 구조적 배경 중 '돌봄노동의 공동화'의 의미는? [교재 5장 5.2절]",
+        "o": ["수용국(선진국) 여성들의 경제활동 참여 확대로 가정 내 가사·돌봄 공백이 생기자 이를 메우기 위해 개도국 여성이 유입되는 현상", "돌봄 로봇의 개발로 인간의 가사노동이 완전히 사라진 현상", "모든 남성이 가사노동을 전담하여 여성이 일할 필요가 없어진 현상", "국가가 모든 아동과 노인을 100% 무상 수용 시설에서 양육하는 현상"],
+        "a": 0,
+        "h": "선진국 여성의 사회 진출로 발생한 돌봄의 빈자리를 제3세계 여성이 채우는 구조입니다.",
+        "e": "선진국 여성의 사회 진출로 돌봄의 공백이 발생하자, 국가가 이를 공적 제도로 해결하는 대신 제3세계 이주여성의 저임금 돌봄 노동으로 메우며 이주의 여성화가 심화되었습니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '가치공동체(연대)' 관점에서 결혼이주여성을 지나치게 '무기력한 피해자'로만 규정하는 시각을 극복하기 위한 대안적 관점은? [교재 5장 5.2절]",
+        "o": ["이주여성의 모든 법적 권리를 박탈하고 격리한다.", "이주여성을 빈곤을 극복하고 자기 삶을 주체적으로 개척하는 능동적인 모험가이자 권리의 주체로 바라본다.", "가부장제 질서에 더욱 순종하도록 엄격히 훈련한다.", "국제결혼을 법률로 전면 금지한다."],
+        "a": 1,
+        "h": "피해자 프레임에 가두지 않고 주체적인 행위자성을 인정하며 연대하는 시각입니다.",
+        "e": "이주여성을 수동적 희생자로만 보지 않고, 불리한 여건 속에서도 생존과 미래를 위해 국경을 넘은 적극적 모험가이자 자기 목소리를 내는 주체로 존중해야 합니다. [교재 5장 5.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "김지혜 교수의 저서 '선량한 차별주의자'가 국제결혼 및 이주여성 문제와 관련하여 우리에게 던지는 핵심 질문은? [강의록 5강]",
+        "o": ["나는 악의가 없다고 믿는 평범한 사람들도 일상 속에서 편견과 특권에 기반한 차별을 무의식적으로 행하고 있지 않은가?", "차별은 오직 잔혹한 범죄자들만이 저지르는 특수한 행위인가?", "차별금지법을 제정하면 경제 성장이 멈추는가?", "외국인에 대한 혐오는 선천적으로 타고나는 본능인가?"],
+        "a": 0,
+        "h": "선량한 마음을 자처하지만 무의식적으로 타자를 배제하는 일상적 차별을 성찰하게 합니다.",
+        "e": "선량한 차별주의자는 자신이 차별하지 않는다고 믿는 평범한 다수자들도 익숙한 특권과 편견 속에서 소수자를 타자화하고 차별할 수 있음을 성찰하도록 촉구합니다. [강의록 5강]"
+    },
+    {
+        "type": "강의요약",
+        "q": "우리나라 국제결혼 이민자의 역사에 대한 설명으로 옳지 않은 것은? [강의요약]",
+        "o": ["1980년대 초 통일교도와 결혼을 통해 국내로 이주한 일본 여성들의 유입이 있었다.", "1992년 한중수교 이후 농촌 남성과 중국 조선족 여성의 국제결혼이 나타났다.", "2015년 중반 국제결혼의 규제 강화와 국제결혼중개업체에 대한 관리 강화로 인해 국제결혼 이민자의 수가 감소했다.", "2015년 이후 국제결혼 이민자는 해마다 꾸준히 감소하고 있다."],
+        "a": 3,
+        "h": "2015년 이후 일시적 정체를 딛고 2017년 이후 매년 증가세를 보이고 있습니다.",
+        "e": "국제결혼 이민자는 2015년 중반 규제 강화로 잠시 주춤했으나, 2015년 이후 차츰 증가하여 2017년 이후 해마다 1,000건 이상씩 다시 증가하고 있습니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "다문화가족지원법 제2조에서 정의하는 '결혼이민자등'의 법적 범위에 해당하는 사람은? [교재 5장 5.3절]",
+        "o": ["「재한외국인 처우 기본법」의 결혼이민자 또는 「국적법」에 따라 귀화허가를 받은 자", "단기 여행 비자로 입국한 외국인 관광객", "외국인 전용 카지노에 고용된 딜러", "국내 대학에 재학 중인 외국인 어학연수생"],
+        "a": 0,
+        "h": "재한외국인 처우 기본법상의 결혼이민자와 귀화허가를 받은 자로 규정되어 있습니다.",
+        "e": "다문화가족지원법 제2조 제2호에 따르면 결혼이민자등이란 재한외국인 처우 기본법 제2조 제3호의 결혼이민자와 국적법 제4조에 따라 귀화허가를 받은 자를 뜻합니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국 국제결혼의 역사에서 1990년대 초반 농촌 남성과 중국 동포(조선족) 및 한족 여성의 혼인이 급증하게 된 직접적 계기는? [교재 5장 5.3절]",
+        "o": ["1988년 서울올림픽 개최", "1992년 한중 수교 체결", "1997년 외환위기 발생", "2002년 한일월드컵 개최"],
+        "a": 1,
+        "h": "대한민국과 중국 간의 외교 관계 수립 연도를 떠올려 보세요.",
+        "e": "1992년 한중 수교가 체결되면서 언어와 문화적 유사성을 지닌 중국 조선족 동포 및 한족 여성과 한국 농촌 남성 간의 국제결혼이 대거 성사되었습니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2000년대 이후 꾸준히 증가하던 국내 국제결혼 건수가 정점에 도달했던 해는? [교재 5장 5.3절]",
+        "o": ["1995년", "2000년", "2005년", "2020년"],
+        "a": 2,
+        "h": "국제결혼이 폭발적으로 늘어나 사회적 이슈가 되었던 2000년대 중반입니다.",
+        "e": "국제결혼 이민자는 1990년대 이후 꾸준히 증가하다가 2005년에 최고 정점을 기록하였습니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2015년 전후로 국제결혼 이민자의 수가 일시적으로 감소했던 구조적 원인에 해당하지 않는 것은? [교재 5장 5.3절]",
+        "o": ["한국 정부의 국제결혼 심사 및 규제 강화(소득·한국어 기준 도입)", "저출산으로 인한 국내 결혼 적령 인구의 감소", "국제결혼 중개업체에 대한 관리 및 단속 강화", "외국인과의 혼인을 법률로 전면 금지했기 때문"],
+        "a": 3,
+        "h": "정부 규제, 적령 인구 감소, 중개업 관리 강화 등이 복합 작용했습니다.",
+        "e": "2015년의 감소는 비자 발급 심사 강화(한국어 요건, 소득 요건), 결혼 적령 인구 감소, 중개업 관리 강화 및 2008 금융위기 여파 때문이며, 혼인 금지는 사실이 아닙니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "국제결혼의 증가 이유를 세 가지 차원으로 바르게 분류한 것은? [교재 5장 5.3절]",
+        "o": ["가치관의 변화, 성·연령 구성의 변화, 환경 및 구성의 변화", "기후변화, 지진 발생, 화산 폭발", "왕정 복고, 군사 쿠데타, 식민지 쟁탈", "공용어 통일, 단일 화폐 도입, 국경 폐지"],
+        "a": 0,
+        "h": "양성평등 관념(가치관), 저출산·성비 불균형(인구 구성), 한류 및 출신국 다양화(환경)입니다.",
+        "e": "교재 5장의 그림 5-1에서는 국제결혼 증가 이유를 가치관의 변화, 성/연령 구성의 변화, 환경 및 구성의 변화의 3가지 범주로 제시합니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "국제결혼 증가 원인 중 '성·연령 구성의 변화'에 속하는 세부 요인은? [교재 5장 5.3절]",
+        "o": ["양성평등 관념의 확산", "저출산, 농촌-도시 인구 이동, 결혼 적령 인구의 불균형", "한류의 전 세계적 확산", "결혼 중개업체의 인터넷 마케팅"],
+        "a": 1,
+        "h": "인구학적 성비 불균형과 농촌 총각 문제를 설명하는 요인입니다.",
+        "e": "저출산에 따른 인구 감소, 젊은 여성의 도시 유출로 인한 농촌 남성의 혼인난, 남아선호에 기인한 성비 불균형은 성·연령 구성 변화에 속합니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국인 남성과 결혼한 외국인 여성 배우자의 출신 국가 변화 추이로 옳은 것은? [교재 5장 5.3절]",
+        "o": ["1990년대 초반에는 일본이 압도적이었으나 최근에는 미국으로 단일화되었다.", "1990년대 초반에는 중국이 압도적이었으나, 점차 베트남, 태국 등으로 출신국이 다양화되었다.", "초기부터 현재까지 줄곧 필리핀 여성만이 90% 이상을 차지한다.", "유럽 출신 여성이 80% 이상을 차지하며 아시아계는 감소했다."],
+        "a": 1,
+        "h": "1993년 중국 중심에서 2000년대 이후 동남아시아(베트남, 태국 등)로의 다변화입니다.",
+        "e": "외국인 여성 배우자는 1993년 중국 조선족 및 한족이 압도적이었으나, 2000년대 이후 베트남, 태국, 필리핀, 캄보디아 등으로 다변화되었습니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국인 여성과 결혼한 외국인 남성 배우자의 출신 국가 중 전통적으로 높은 비중을 차지해 온 나라는? [교재 5장 5.3절]",
+        "o": ["미국과 중국", "소말리아와 에티오피아", "멕시코와 브라질", "그리스와 튀르키예"],
+        "a": 0,
+        "h": "북미 선진국과 오랜 교류가 있던 인접 대국을 떠올려 보세요.",
+        "e": "외국인 남성 배우자의 출신 국가는 1993년에는 미국과 일본이 많았고, 최근에는 미국, 중국, 베트남, 캐나다 등이 주를 이룹니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "결혼이주민 가정이 겪는 부부 갈등 및 이혼·별거의 가장 압도적인 원인은? [기말 기출]",
+        "o": ["성격 차이", "음주 문제", "배우자의 외도", "국적 취득 실패"],
+        "a": 0,
+        "h": "일반 내국인 부부와 마찬가지로 성격 및 사고방식, 가치관의 불일치가 1위를 차지합니다.",
+        "e": "결혼이민자의 부부 갈등과 이혼 사유 조사에서 가장 높은 비율을 차지하는 것은 내국인 부부와 마찬가지로 '성격 차이'입니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "결혼이민자 부부가 겪는 갈등 원인 중 일반 내국인 부부와의 비교에서 가장 두드러지게 나타나는 차이점은? [교재 5장 5.3절]",
+        "o": ["언어소통의 어려움", "자녀의 학벌 경쟁", "부동산 투자 실패", "종교 시설 방문 횟수"],
+        "a": 0,
+        "h": "서로 다른 모국어로 인해 발생하는 의사소통 장벽을 생각하세요.",
+        "e": "성격 차이나 경제 문제 등은 내국인 부부와 유사하지만, 결혼이민자 부부만의 고유한 갈등 원인으로 두드러지는 것은 '언어소통의 어려움'입니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "결혼이민자의 사회적 네트워크 취약성을 보여주는 실태로 옳은 것은? [교재 5장 5.3절]",
+        "o": ["몸이 아프거나 어려움이 있을 때, 또는 여가 생활을 함께할 지지적 관계망이 매우 부족하다.", "모든 결혼이민자가 친인척 네트워크를 한국 내에 완벽히 구축하고 있다.", "지역사회 주민들과 완벽한 동창회 및 계모임을 형성하고 있다.", "사회적 관계가 너무 과밀하여 고립을 자처하고 있다."],
+        "a": 0,
+        "h": "여가, 질병, 자녀교육 고민을 나눌 지인이나 이웃이 없는 비율이 30~40%에 달합니다.",
+        "e": "결혼이민자의 30~40%는 몸이 아플 때나 집안 어려움이 있을 때 도움을 청하거나 이야기를 나눌 사람이 없다고 응답하여 네트워크 취약성을 보입니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "다문화 가구의 경제적 실태와 결혼이주 여성의 취업 욕구에 대한 설명으로 옳은 것은? [교재 5장 5.3절]",
+        "o": ["대부분의 다문화 가구가 상위 1%의 고소득층에 속해 취업을 원하지 않는다.", "다문화 가구의 상당수가 중하위 소득에 머물러 경제적 어려움을 겪으며, 취업 욕구가 매우 강하다.", "결혼이주 여성은 법적으로 일체의 경제활동이 금지되어 있다.", "정부로부터 매달 500만 원 이상의 기본소득을 무조건 지급받는다."],
+        "a": 1,
+        "h": "월평균 가구 소득이 100만~300만 원 미만에 집중되어 취업을 통해 이를 극복하려 합니다.",
+        "e": "다문화 가구의 소득 수준은 전반적으로 낮아 경제적 곤란을 호소하는 경우가 많으며, 이에 따라 결혼이주 여성들의 취업 및 직업훈련 욕구가 매우 높습니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "결혼이주 여성이 일상에서 사회적 차별을 가장 많이 경험하는 장소(1위)는? [교재 5장 5.3절]",
+        "o": ["직장 및 일터", "종교 시설", "비행기 기내", "해외 대사관"],
+        "a": 0,
+        "h": "취업 후 동료나 고용주로부터 내국인과 다른 대우나 무시를 경험하는 장소입니다.",
+        "e": "통계에 따르면 결혼이민자가 차별을 경험하는 장소는 직장·일터(약 70~74%)가 가장 높았고, 거리·동네, 학교·보육시설 순이었습니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "결혼이민자가 사회적 차별을 겪었을 때 취하는 가장 압도적인 대응 방식(80% 이상)은? [교재 5장 5.3절]",
+        "o": ["언론사에 제보하여 폭로한다.", "국가인권위원회에 즉각 제소한다.", "그냥 참는다.", "가해자를 상대로 즉시 손해배상 청구 소송을 제기한다."],
+        "a": 2,
+        "h": "권리구제 절차를 이용하기보다 불이익을 우려해 속으로 삭이는 소극적 대응입니다.",
+        "e": "차별을 당했을 때 공식 기관에 신고하거나 상담을 받는 비율은 매우 미미(1~3%)하며, 80% 이상이 '그냥 참는다'고 응답하여 취약한 권리 현실을 보여줍니다. [교재 5장 5.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "5장에서 제시하는 국제결혼 이민자 문제를 해결하기 위한 '다문화 정치'의 궁극적 실천 방향은? [교재 5장 5.3절]",
+        "o": ["결혼이민자에게 한국의 가부장적 가풍을 강제로 주입한다.", "당사자의 목소리에 공감하고, 차별을 없애는 제도를 만들기 위해 시민들이 연대한다.", "결혼중개업체의 설립 요건을 무제한 완화하여 시장에 맡긴다.", "국제결혼 이민자의 체류 권리를 남편의 허락 하에만 종속시킨다."],
+        "a": 1,
+        "h": "공감, 연대, 제도화라는 3대 다문화 정치의 틀을 적용하는 것입니다.",
+        "e": "국제결혼 이민자 이슈는 당사자의 고통에 대한 '공감', 시민사회의 '연대', 그리고 인권과 사회권을 보장하는 '제도화'를 아우르는 다문화 정치를 통해 해결해야 합니다. [교재 5장 5.3절]"
+        }
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var allQuestions = [];   // 검사를 통과한 전체 문제
+    var questions = [];      // 지금 풀고 있는 문제 묶음(전체 또는 틀린 문제)
+    var curIdx = 0;
+    var wrongCount = 0;      // 현재 문제에서 틀린 횟수
+    var correctFirst = 0;    // 이번 회차에서 한 번에 맞힌 문제 수
+    var missed = [];         // 이번 회차에서 한 번이라도 틀린 문제
+
+    document.title = '사회복지와 문화다양성 퀴즈 [제' + LECTURE.no + '장]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '장: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        allQuestions = list;
+        document.getElementById('problem-screen').style.display = 'none';
+        beginRound(list);
+    }
+
+    // 한 회차 시작: 전체 문제 또는 틀린 문제만 받아서 처음부터 진행
+    function beginRound(list) {
+        questions = list;
+        curIdx = 0;
+        correctFirst = 0;
+        missed = [];
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        updateScore();
+        window.scrollTo(0, 0);
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (allQuestions.indexOf(q) + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            if (wrongCount === 0) { correctFirst++; updateScore(); }
+            showExplanation();
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) missed.push(q);
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 풀던 중에 누르면 한 번 물어봅니다. (묻지 않으려면 if 문 세 줄을 지우세요)
+    function goList() {
+        if (curIdx > 0 && !confirm('퀴즈를 그만하고 목록으로 갈까요?\n지금까지 푼 기록은 저장되지 않아요.')) return;
+        location.href = 'index.html';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    /* ---------- 점수와 다시 풀기 ---------- */
+    // 한 번에 맞힌 문제만 점수로 셉니다. (힌트를 본 뒤 맞히면 점수에 넣지 않아요)
+    function updateScore() {
+        document.getElementById('score-text').textContent = '한 번에 맞힌 문제 ' + correctFirst + '개';
+    }
+
+    function showResult() {
+        var total = questions.length;
+        var score = Math.round(correctFirst / total * 100);
+        var isRetry = total < allQuestions.length;
+
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        document.getElementById('result-title').textContent = isRetry ? '🔁 틀린 문제 복습을 마쳤습니다!' : '🎊 학습을 마쳤습니다!';
+        document.getElementById('result-score').textContent = score + '점';
+        document.getElementById('result-detail').textContent =
+            (isRetry ? '복습한 ' : '전체 ') + total + '문제 중 한 번에 맞힌 문제 ' + correctFirst + '개 (100점 만점)';
+
+        var msg;
+        if (score >= 90) msg = '진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        else if (score >= 70) msg = '잘하고 계세요! 틀린 문제만 한 번 더 풀면 더 단단해져요.';
+        else msg = '괜찮아요. 틀린 문제를 해설과 함께 다시 풀어 보면 금방 늘어요.';
+        document.getElementById('result-msg').textContent = msg;
+
+        var details = document.getElementById('missed-details');
+        var list = document.getElementById('missed-list');
+        list.innerHTML = '';
+        missed.forEach(function (m) {
+            var li = document.createElement('li');
+            li.value = allQuestions.indexOf(m) + 1;
+            li.textContent = m.q;
+            list.appendChild(li);
+        });
+        details.open = false;
+        details.style.display = missed.length ? 'block' : 'none';
+        document.getElementById('missed-summary').textContent = '이번에 틀린 문제 ' + missed.length + '개 보기';
+
+        var retryBtn = document.getElementById('retry-missed-btn');
+        retryBtn.textContent = '❌ 틀린 문제만 다시 풀기 (' + missed.length + '문제)';
+        retryBtn.style.display = missed.length ? 'block' : 'none';
+
+        window.scrollTo(0, 0);
+    }
+
+    function retryAll() { beginRound(allQuestions); }
+    function retryMissed() { if (missed.length) beginRound(missed.slice()); }
+
+    init();
+</script>
+</body>
+</html>

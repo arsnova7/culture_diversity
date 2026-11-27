@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+    .header .score-text { margin-top: 6px; color: #166534; font-size: 1rem; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+    .result-score { margin: 6px 0 4px; font-size: 3.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .result-detail { margin: 0 0 10px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    #result-msg { margin: 0 0 18px; line-height: 1.6; word-break: keep-all; color: #14213d; font-weight: 600; }
+    .missed { text-align: left; margin: 0 0 18px; padding: 10px 16px; border: 1px solid #e0e7f1; border-radius: 10px; }
+    .missed summary { cursor: pointer; font-weight: 700; color: #14213d; padding: 4px 0; }
+    .missed ol { margin: 10px 0 4px; padding-left: 26px; font-size: 0.95rem; line-height: 1.55; word-break: keep-all; color: #2f3640; }
+    .missed li { margin-bottom: 8px; }
+
+    /* 문제 화면 아래의 목록으로 돌아가기 버튼 */
+    .list-btn { width: 100%; padding: 14px; margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: white; color: #14213d; font-family: inherit; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .list-btn:hover { background: #f3f6fa; }
+    .list-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+            <p id="score-text" class="score-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+
+        <button class="list-btn" type="button" onclick="goList()">🏠 목록으로 돌아가기</button>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2 id="result-title">🎊 학습을 마쳤습니다!</h2>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-detail" class="result-detail"></p>
+        <p id="result-msg"></p>
+        <details id="missed-details" class="missed">
+            <summary id="missed-summary"></summary>
+            <ol id="missed-list"></ol>
+        </details>
+        <button id="retry-missed-btn" class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="retryMissed()"></button>
+        <button class="result-btn" type="button" onclick="retryAll()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 7, title: "다문화 가족과 사회복지 이슈" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "강의요약",
+        "q": "다음 중 가족의 기능 구분에서 '가족의 사회적 기능'에 해당하는 것은? [강의요약]",
+        "o": ["종교 기능", "오락 기능", "노동력을 제공하고 생활을 보장하는 기능", "휴식 기능"],
+        "a": 2,
+        "h": "사회 전체의 유지 및 재생산과 관련된 기능을 골라보세요.",
+        "e": "가족의 사회적 기능에는 성 통제, 사회 구성원 충원, 노동력 제공 및 생활 보장, 전통과 문화 계승, 사회 안정화 기능이 있습니다. 종교, 오락, 휴식 기능은 가족 내의 기능입니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "일부일처제라는 자본주의 사회의 가족을 형성하기 위해 모권제에서 부권제 사회로 이행하는 데 결정적 영향을 미친 것은? [강의요약]",
+        "o": ["원시공동체", "공공재", "사유재산(사적 소유)", "공적 소유"],
+        "a": 2,
+        "h": "사적인 부를 자식에게 상속하기 위해 아버지를 명확히 식별해야 했던 계기를 떠올려 보세요.",
+        "e": "사유재산의 존재는 모권제에서 부권제로 이행하는 필수 계기가 되었으며, 남성은 사유재산의 수직적 축적과 상속을 위해 일부일처제를 만들어 냈습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "이상적 가족 형태를 성별 분업에 기초한 핵가족으로 규정하고, 전통적 가족 가치의 회복을 주장하는 관점은? [강의요약]",
+        "o": ["가족위기론", "가족진보론", "여성주의론", "사회주의론"],
+        "a": 0,
+        "h": "가족 변화의 원인을 개인의 극단적 이기주의와 쾌락주의로 보는 관점입니다.",
+        "e": "가족위기론은 성별 분업에 기초한 핵가족을 정상 가족으로 보며, 가족 해체의 원인을 이기주의로 보고 전통적 가족 가치의 회복과 분명한 성역할 정립을 주장합니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "가족의 기능 중 '가족 내의 기능'에 해당하는 것은? [워크북 7장]",
+        "o": ["성을 통제하는 기능", "사회 구성원을 충원하는 기능", "보호 기능", "사회 안정화 기능"],
+        "a": 2,
+        "h": "가족 구성원의 신체적·정신적 안전을 가족 내부에서 돌보는 기능입니다.",
+        "e": "보호 기능은 가족 내의 기능이며, 성 통제, 사회 구성원 충원, 사회 안정화는 가족의 대외적·사회적 기능에 속합니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "사유재산의 수직적 축적을 위해 고안된 결혼제도는? [워크북 7장]",
+        "o": ["일부다처제", "일처다부제", "일부일처제", "다부다처제"],
+        "a": 2,
+        "h": "남성이 자신의 혈통을 확실히 구별하여 잉여생산물을 상속하기 위해 만든 제도입니다.",
+        "e": "엥겔스에 따르면 잉여생산물 상속을 위해 아버지를 확실히 식별할 필요가 생기면서 일부일처제가 출현하였습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "가족 변화의 원인을 극단적 이기주의와 쾌락주의로 보는 이론에 해당하는 것은? [워크북 7장]",
+        "o": ["가족진보론", "여성주의론", "가족사회론", "가족위기론"],
+        "a": 3,
+        "h": "신자유주의적 맥락에서 가족 부양 기능의 복원을 강조하는 입장입니다.",
+        "e": "가족위기론은 사회 문제의 급증 원인을 가족의 도덕적 통합력 약화와 개인들의 이기주의로 파악합니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "돌봄민주주의의 원칙과 그 핵심 질문이 바르게 짝지어진 것은? [워크북 7장]",
+        "o": ["평등 - 누구나 자유롭게 돌볼 수 있는가?", "자유 - 돌봄의 구조가 정의로운가?", "정의 - 누구든 평등하게 돌봄을 받고 있는가?", "자유 - 누가 돌봄으로부터 억압받고 있는가?"],
+        "a": 3,
+        "h": "자유는 억압의 부재, 평등은 돌봄의 동등한 수혜, 정의는 구조적 부정의 개선을 묻습니다.",
+        "e": "자유 원칙은 '누가 돌봄으로부터 억압받고 있는가?', 평등 원칙은 '누구든 평등하게 돌봄을 받고 있는가?', 정의 원칙은 '구조적 부정의를 개선하려 노력하는가?'입니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "현대 사회로 오면서 나타난 가족 기능의 변화 양상에 대한 설명으로 옳지 않은 것은? [교재 7장 7.1절]",
+        "o": ["아동 돌봄과 양육의 기능이 보육시설과 학교 등을 통해 사회화되었다.", "노인 돌봄이 요양시설과 장기요양보험제도 등 사회적 제도로 이양되고 있다.", "휴식과 오락이 가족 단위보다는 동호회, 동창회, 개인적 소비 활동 등으로 분산되었다.", "종교 기능이 가족 공동의 핵심 관심사로 더욱 공고화되었다."],
+        "a": 3,
+        "h": "종교 행사가 종교단체로 넘어가며 집단 공동 관심사에서 개인의 영역으로 변화했습니다.",
+        "e": "종교 기능은 교회나 사찰 등 종교단체로 이양되었으며, 가족 공동의 관심사라기보다는 개인적인 문제로 변화하였습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "하트만(H. Hartman)이 정의한 자본주의 사회 속 '가족'의 성격은? [교재 7장 7.1절]",
+        "o": ["어떠한 갈등도 없는 순수한 사랑과 평화의 안식처", "생산과 재분배가 이루어지는 투쟁의 장", "국가 권력과 완전히 무관한 독립된 사적 영역", "자본주의와 완전히 대립되는 탈상품화 공간"],
+        "a": 1,
+        "h": "가족 내부에서 성별·세대 간 자원 분배와 노동 재생산을 둘러싼 긴장을 지적했습니다.",
+        "e": "하트만은 자본주의 사회의 가족을 단순한 안식처가 아니라, 생산과 재분배를 둘러싸고 권력과 자원이 경합하는 '투쟁의 장'으로 보았습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "미셸 로잘도(M. Rosaldo)가 설명한 여성 종속의 보편성과 성적 비대칭성의 구조적 원인은? [교재 7장 7.1절]",
+        "o": ["공적인 것(남성의 경제적 생산)과 사적인 것(가족 재생산)의 분리", "여성의 선천적 신체 근력 차이", "전통 사회의 모권제 붕괴", "종교적 계율의 세계화"],
+        "a": 0,
+        "h": "공적 영역과 사적 영역의 분리로 인한 성별 분업화를 떠올려 보세요.",
+        "e": "로잘도는 경제적 생산이 이루어지는 공적 영역(남성)과 재생산의 장소인 사적 가족 영역(여성)의 분리를 통해 여성 종속이 발생한다고 설명했습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "자본주의 체제가 전제하는 '가족 정상성 모델(정상가족)'의 핵심 특징은? [교재 7장 7.1절]",
+        "o": ["단일 가족 모델(부모와 자녀로 구성된 핵가족)을 정상가족으로 보고 국가 제도가 이를 보호한다.", "모든 형태의 공동체 가족에 동일한 세제 혜택을 부여한다.", "가족 내 모든 구성원의 권력이 완전히 수평적이다.", "생계부양자(브레드 위너)의 지위를 법적으로 인정하지 않는다."],
+        "a": 0,
+        "h": "핵가족 안에서 빵을 벌어오는 가부장의 위계를 유지시키는 모델입니다.",
+        "e": "가족 정상성 모델은 핵가족을 정상으로 간주하여 국가가 이를 제도적으로 보호하며, 빵을 벌어오는 브레드 위너 가부장의 위계를 유지합니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "마르크스(K. Marx)와 엥겔스(F. Engels)가 분석한 원시 가족 형태의 발전 순서는? [교재 7장 7.1절]",
+        "o": ["일부일처제 - 대우혼 - 군혼", "군혼 - 대우혼 - 일부일처제", "대우혼 - 군혼 - 일부일처제", "일부일처제 - 군혼 - 대우혼"],
+        "a": 1,
+        "h": "집단혼인 군혼에서 짝혼인 대우혼을 거쳐, 농경 정착 후 사유재산 상속을 위한 제도로 이행했습니다.",
+        "e": "수렵에 기반한 군혼(모계)에서 근친상간을 피하기 위한 대우혼으로, 농경 발전 및 사유재산 상속을 위해 일부일처제(부계)로 이행했습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "1970년대 후반 신자유주의자들이 주장한 '가족의 가치 복원'에 내포된 숨은 정책적 의도는? [교재 7장 7.1절]",
+        "o": ["사회가 져야 할 안전망과 복지 책임을 가족과 개인에게 전가하고 사회보장을 축소하려는 정치", "국가의 공적 부양비를 전폭적으로 증액하려는 복지 확대 정책", "가부장적 위계를 완전히 해체하려는 급진적 정책", "다문화가족 자녀에게 전액 무상 장학금을 지급하려는 정책"],
+        "a": 0,
+        "h": "'사회는 없고 개인과 가족만 있다'며 복지 축소를 정당화했습니다.",
+        "e": "신자유주의자들의 가족 가치 복원 주장은 빈곤과 범죄의 책임을 가족 기능 약화 탓으로 돌려, 국가의 사회보장 책임을 축소하려는 의도를 담고 있습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "가족위기론과 가족진보론의 관점을 바르게 비교한 것은? [교재 7장 7.1절]",
+        "o": ["가족위기론은 가족 변화 원인을 가부장제 모순으로 보고, 가족진보론은 극단적 이기주의로 본다.", "가족위기론은 대안적 가족을 지지하고, 가족진보론은 전통적 성역할 확립을 지지한다.", "가족위기론은 핵가족을 정상으로 보고, 가족진보론은 이상적 가족 형태를 미리 가정하지 않는다.", "가족위기론은 가족 기능의 사회화를 요구하고, 가족진보론은 가족의 자립 책임을 강조한다."],
+        "a": 2,
+        "h": "진보론은 다양한 가족 형태를 긍정하며 복지 정책을 통한 가족 기능 사회화를 주장합니다.",
+        "e": "가족위기론은 성별 분업화된 핵가족을 정상으로 보지만, 가족진보론은 고정된 이상적 가족을 가정하지 않고 다양한 대안적 가족 형태를 인정합니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "신자유주의 세계화 속에서 가족 문제를 구성하는 '두 축'과 그 결합은? [교재 7장 7.1절]",
+        "o": ["종교(신정주의)와 혈통(귀족주의)", "젠더(가부장제)와 계급(자본주의)", "국적(민족주의)과 세대(연령주의)", "지역(지방주의)과 학력(능력주의)"],
+        "a": 1,
+        "h": "성별 분업과 남성 생계 책임, 그리고 노동력 재생산의 자본주의 생산성 유지가 맞물려 있습니다.",
+        "e": "신자유주의 가족 문제는 가부장제에 기반한 젠더 체계와 자본주의에 기반한 계급 체계가 교차하며 형성됩니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국 사회에서 '가족'이 수행해 온 배타적 성격에 대한 조은(2008)의 비판적 평가는? [교재 7장 7.1절]",
+        "o": ["순수한 정서적 친밀함만을 나누는 민주적 쉼터", "혈연주의적 배타성을 근거로 한 계급적 차별화 및 젠더 체계의 재생산 장", "국민국가의 경계를 전면 허무는 탈민족적 해방 공간", "모든 사유재산을 공공에 환원하는 공유경제의 산실"],
+        "a": 1,
+        "h": "부의 세습과 혈연 중심의 배타성이 가족을 통해 대물림된다는 지적입니다.",
+        "e": "한국 사회의 가족은 친밀함의 장이라기보다 철저한 혈연주의적 배타성을 통해 계급적 차별과 젠더 위계를 재생산하는 장으로 작동해 왔습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "1997년 IMF 외환위기 이후 한국 사회에서 나타난 '부권의 위기' 현상과 담론은? [교재 7장 7.1절]",
+        "o": ["아버지의 가부장적 권력이 역사상 가장 강력해졌다.", "구조조정으로 대량 실직한 아버지들이 '고개 숙인 아버지', '돈 버는 기계'로 전락하며 가족 내 위기를 겪었다.", "아버지들이 가사노동을 전담하고 어머니들이 전원 대기업 임원이 되었다.", "남성 가장 제도가 법적으로 즉시 폐지되었다."],
+        "a": 1,
+        "h": "'우는 아버지', '휘청거리는 아버지'라는 표현이 대두된 배경입니다.",
+        "e": "IMF 외환위기 이후 대량 실직으로 남성 가장의 생계 부양 능력이 흔들리면서, 돈 버는 기계로 기능하던 부권이 급격한 위기를 맞았습니다. [교재 7장 7.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "마리아 미즈 등이 제시한 '자본주의 가부장제 경제의 빙산 모델'에서 '비가시 경제'에 속하는 것은? [교재 7장 7.2절]",
+        "o": ["GNP로 측정되는 대기업 임금노동", "주식 시장의 금융 자본 거래", "수면 아래에 존재하는 가사·돌봄노동, 자급 농부의 일, 자연", "수출입 무역 통계에 집계되는 공장 노동"],
+        "a": 2,
+        "h": "GNP 통계에는 잡히지 않지만 가시 경제를 떠받치는 비노동 계약 영역입니다.",
+        "e": "빙산 모델에서 수면 위의 가시 경제는 GNP로 측정되는 임금노동이며, 수면 아래의 비가시 경제는 여성의 가사·돌봄, 자급 노동, 식민지, 자연 등입니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "낸시 프레이저(N. Fraser)가 제안한 '보편적 돌봄제공자 모델'의 핵심 주장은? [교재 7장 7.2절]",
+        "o": ["여성이 돌봄을 전담하고 남성은 노동 시간 외에만 돌본다.", "남녀 모두 생계부양자이자 돌봄제공자가 되도록 모든 일자리의 기준을 돌봄 수행 노동자에 맞추고 노동 시간을 단축한다.", "돌봄노동을 전면 민간 시장에 맡기고 국가는 개입하지 않는다.", "돌봄을 수행하는 사람에게만 투표권을 제한한다."],
+        "a": 1,
+        "h": "돌봄이 중심이 되어 노동 시장과 노동 시간이 재편되어야 한다는 관점입니다.",
+        "e": "프레이저는 남녀 모두가 생계부양자이자 돌봄제공자가 되는 보편적 모델을 제안하며, 돌봄 기준의 일자리 재조정과 노동시간 단축, 공적 지원을 강조했습니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "조앤 C. 트론토(J. C. Tronto)가 '돌봄과 민주주의'에서 밝힌 민주 시민의 본질은? [교재 7장 7.2절]",
+        "o": ["자신의 사유재산을 극대화하여 세금을 많이 내는 사람", "민주주의 사회에서 시민으로 산다는 것은 다른 시민을 돌본다는 뜻이며, 모두 '함께 돌봄'의 실천적 책임이 있다.", "오직 정치 엘리트의 선거 유세에만 참여하는 사람", "국가의 국방 의무만을 절대적으로 이행하는 사람"],
+        "a": 1,
+        "h": "모든 인간은 돌봄 없이는 생존할 수 없다는 상호의존성에서 출발합니다.",
+        "e": "트론토는 모든 인간이 돌봄을 주고받는 존재이므로, 민주주의 사회의 시민이란 다른 시민을 돌보는 자이며 함께 돌볼 책임이 있다고 역설했습니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "조앤 트론토의 돌봄민주주의 3대 원칙(자유, 평등, 정의) 중 '평등의 원칙'이 던지는 핵심 질문은? [교재 7장 7.2절]",
+        "o": ["누가 돌봄으로부터 억압받고 있는가?", "누구든 평등하게 돌봄을 받고 있는가?", "기존의 돌봄을 둘러싼 구조적 부정의를 개선하려 노력하는가?", "누가 더 많은 이윤을 남기는가?"],
+        "a": 1,
+        "h": "돌봄이 계급, 인종, 성별에 따라 차별적으로 배분되지 않고 누구나 동등하게 누리는지 묻습니다.",
+        "e": "'누구든 평등하게 돌봄을 받고 있는가?'는 평등의 원칙에 해당합니다. 억압 여부는 자유, 구조적 부정의 개선은 정의의 원칙입니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "조앤 트론토의 돌봄민주주의 원칙 중 '정의의 원칙'이 요구하는 실천적 방향은? [교재 7장 7.2절]",
+        "o": ["돌봄노동자의 임금을 최저임금 이하로 동결한다.", "기존의 돌봄을 둘러싼 사회의 구조적 부정의를 개선하고 탈가족화·사회화를 추진한다.", "돌봄 책임을 개별 가족의 효도 윤리로 환원한다.", "돌봄 서비스 이용 자격을 고소득층으로 제한한다."],
+        "a": 1,
+        "h": "돌봄을 저평가하고 여성과 소수자에게 전가해 온 구조적 모순을 혁신하는 것입니다.",
+        "e": "정의의 원칙은 젠더 및 계급 불평등과 결부된 돌봄의 구조적 부정의를 개선하고, 돌봄을 사회화·탈가족화할 것을 요구합니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "'돌봄민주주의 정치학'의 관점에서 정치의 삼각형(철학, 세력, 제도)을 대입한 설명으로 옳은 것은? [교재 7장 7.2절]",
+        "o": ["철학: '함께 돌봄' / 세력: '돌봄인으로서의 시민' / 제도: '함께돌봄책임제도'", "철학: '무한 이윤' / 세력: '자본가' / 제도: '노동유연화제도'", "철학: '효도 윤리' / 세력: '가부장' / 제도: '호주제도'", "철학: '적자생존' / 세력: '국가 관료' / 제도: '단속추방제도'"],
+        "a": 0,
+        "h": "함께 돌보는 철학을 바탕으로 돌봄인 시민들이 연대하여 제도를 만들어 갑니다.",
+        "e": "돌봄민주주의 정치는 '함께 돌봄'이라는 철학, '돌봄인으로서의 시민(돌봄운동)'이라는 세력, 그리고 '함께돌봄책임제도(차별금지, 동일임금 등)'라는 제도로 구현됩니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "돌봄민주주의를 실현하기 위한 '함께돌봄책임제도'의 구체적 입법 정책 과제에 해당하는 것은? [교재 7장 7.2절]",
+        "o": ["가족돌봄에 대한 차별금지법 제정 및 동일가치노동 동일임금 보장", "모든 맞벌이 가구에 대한 가사도우미 고용 의무화", "여성의 경력단절을 의무화하는 법률 제정", "돌봄 서비스에 대한 전면 민영화 및 바우처 폐지"],
+        "a": 0,
+        "h": "돌봄의 지위로 인한 불이익을 없애고 노동의 정당한 가치를 평가하는 법제도입니다.",
+        "e": "함께돌봄책임제도는 가족돌봄에 대한 차별금지법, 동일가치노동 동일임금, 보편적 돌봄제공자 모델 정책화를 핵심 과제로 삼습니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국 사회에서 다문화가족이 형성되어 온 역사적 주기를 바르게 짝지은 것은? [교재 7장 7.3절]",
+        "o": ["1주기: 미군정과 한국전쟁으로 인한 혼혈아 발생", "2주기: 1950년대 농촌 총각 장가보내기 운동", "3주기: 1988년 서울올림픽 직후 미군 기지촌 여성의 이주", "1주기: 1993년 산업기술연수생의 유입"],
+        "a": 0,
+        "h": "1기는 전쟁·혼혈아, 2기는 1988년 외국인 노동자 유입, 3기는 1990년대 초 국제결혼 증가입니다.",
+        "e": "한국 다문화가족 형성은 1기(미군정·6.25 전쟁 혼혈아), 2기(1988년 외국인 노동자 유입 및 산업연수제), 3기(1990년대 초 농촌·공단 국제결혼 급증)로 구분됩니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "「다문화가족지원법」 제2조에서 명시하고 있는 법률상 '다문화가족'의 정의는? [교재 7장 7.3절]",
+        "o": ["외국인 노동자끼리만 한국에서 구성한 가족", "결혼이민자, 귀화자, 그리고 대한민국 국적 취득자로 이루어진 가족", "해외로 이민을 떠난 대한민국 재외동포 가족", "국내 대학에 재학 중인 외국인 유학생 1인 가구"],
+        "a": 1,
+        "h": "결혼이민자 또는 귀화허가를 받은 자와 대한민국 국적자로 구성된 가족입니다.",
+        "e": "다문화가족지원법상 다문화가족은 결혼이민자, 귀화자, 대한민국 국적 취득자로 이루어진 가족으로 법적 정의되어 있습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국에서 1990년대 이후 국제결혼이 급증하게 된 가부장제와 계급의 구조적 원인 두 가지는? [교재 7장 7.3절]",
+        "o": ["부계혈통주의에 따른 성비 왜곡과 한국 내 경제적 불평등(남성의 계층 문제)", "남성들의 급격한 해외 유학 열풍과 농촌 지가 상승", "정부의 다자녀 가구 강제 분가 정책과 도농 격차 해소", "외국인에 대한 전액 무상 주택 공급과 병역 면제 혜택"],
+        "a": 0,
+        "h": "남아선호로 인한 국내 신부 부족과 저소득 농촌·노동자 남성의 혼인난이 맞물렸습니다.",
+        "e": "국제결혼 증가는 남아선호로 인한 남초 성비 왜곡(가부장제)과, 경제적 재생산 능력을 부정당한 취약 계층 남성들의 혼인난(계급)이 결합된 결과입니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "신자유주의적 맥락에서 다문화가족의 탄생을 설명하는 핵심 개념은? [교재 7장 7.3절]",
+        "o": ["'이성애적 가족 구성 위기'와 '계급 이동 욕망'의 맞교환 및 결혼의 시장화", "국가 간의 완전한 문화적 융합과 국경 철폐", "종교적 신앙의 전 지구적 통일", "전통 유교 문화의 세계적 수출"],
+        "a": 0,
+        "h": "신부 부족을 겪는 한국 남성과 가난을 벗어나려는 개도국 여성의 결합이 상업화되었습니다.",
+        "e": "신자유주의 속에서 다문화가족은 선진국 남성의 가족 구성 위기와 개도국 여성의 계급 상승 욕망이 맞교환되며 사적 통치(결혼의 시장화)로 나타났습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "결혼이주여성이 출산과 양육 과정에서 본국 가족과 맺는 '초국가적 가족 연계망'의 양상은? [교재 7장 7.3절]",
+        "o": ["본국 가족과의 모든 연락과 왕래를 법적으로 차단한다.", "본국 친정 가족의 입국을 통한 가사·돌봄 지원, 친정으로의 경제적 송금, SNS를 통한 정서적 교류", "시댁 식구와의 대화를 전면 거부하고 본국으로 영구 귀국한다.", "자녀를 본국으로 보내 한국 국적을 포기하게 한다."],
+        "a": 1,
+        "h": "국경을 넘어 친정 부모의 방문 돌봄과 경제적 송금이 상호 호혜적으로 이어집니다.",
+        "e": "결혼이주여성은 친정 가족의 방문을 통해 출산·돌봄 지원을 받고 본국으로 송금하며 인터넷으로 소통하는 초국가적 가족 연계망을 유지합니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "다문화가족 안에서 나타나는 권력 관계를 비판적으로 일컫는 '초국가적 가부장제(가부장제의 재도약)'의 교환 구조는? [교재 7장 7.3절]",
+        "o": ["남성은 경제적 지원과 시민권을 제공하고, 여성은 가사노동과 시댁 식구 돌봄을 전담한다.", "여성이 모든 경제권을 쥐고 남성이 전업주부가 된다.", "시부모가 이주여성의 모국으로 이주하여 처가를 부양한다.", "부부가 국가로부터 매달 기본소득을 균등하게 수령한다."],
+        "a": 0,
+        "h": "시민권과 생계 지원의 대가로 전통적 성역할과 순종을 요구하는 구조입니다.",
+        "e": "초국가적 가부장제에서 한국 남성은 경제적 지원과 법적 시민권을 매개로 권력을 쥐고, 이주여성은 시댁 식구 봉양과 가사·돌봄을 도맡게 됩니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2007년 방영된 드라마 <황금신부>가 이주여성을 묘사하며 투영한 대표적 편견은? [교재 7장 7.3절]",
+        "o": ["주체적인 노동운동가이자 사회변혁가", "가난을 벗어나려는 '신데렐라 콤플렉스'와 남편을 헌신적으로 내조하는 '현모양처'", "남편을 폭행하고 가출하는 악역", "전통 유교 사상을 비판하는 페미니스트"],
+        "a": 1,
+        "h": "부유한 나라로 와서 남편을 훌륭하게 뒷바라지하는 전형적인 가부장적 판타지입니다.",
+        "e": "드라마 <황금신부>는 베트남 신부가 바보 남편을 성공시키는 내용을 통해, 이주여성에게 현모양처이자 신데렐라 콤플렉스의 프레임을 씌웠습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "EBS 프로그램 <다문화 고부열전>에서 결혼이주여성이 호소한 구조적 갈등의 본질은? [교재 7장 7.3절]",
+        "o": ["이주여성은 취업과 사회활동을 원하지만, 시어머니와 남편은 출산, 육아, 가사 전담만을 일방적으로 강요한다.", "시어머니가 며느리에게 대기업 취업을 강요한다.", "남편이 가사노동을 전담하고 설거지를 독점하여 생기는 갈등이다.", "며느리가 시어머니에게 베트남 요리만을 강요해서 생긴 갈등이다."],
+        "a": 0,
+        "h": "자아실현과 경제활동 욕구가 가부장적 재생산과 돌봄 전담 압박에 가로막힙니다.",
+        "e": "<다문화 고부열전> 사례들은 이주여성이 사회활동과 취업을 원함에도, 시댁과 남편이 가사·출산·육아의 굴레에 가두려는 가부장적 억압을 잘 보여줍니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "김이선(2019)의 다문화가족 실태조사에서 나타난 결혼이주여성의 '가사·돌봄 부담' 실태는? [교재 7장 7.3절]",
+        "o": ["남편이 가사노동의 80% 이상을 전담하고 있다.", "취업 여부와 관계없이 가사와 일상적 돌봄 부담이 아내에게 압도적으로 집중되어 있다.", "시부모가 모든 가사노동을 도맡아 며느리는 부담이 전혀 없다.", "국가가 모든 돌봄을 무상 대행하여 가족 내 부담이 사라졌다."],
+        "a": 1,
+        "h": "취업한 이주여성조차 일상 돌봄 부담 집중도가 50%를 넘는 이중 부담을 겪습니다.",
+        "e": "실태조사 결과 결혼이주여성은 취업 여부를 불문하고 가사 부담과 일상적 돌봄 부담에서 아내 집중도가 압도적으로 높게 나타났습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "다문화가족 부부의 '의사결정권' 조사에서 결혼이주여성의 결정권이 가장 취약하게 나타난 영역은? [교재 7장 7.3절]",
+        "o": ["자녀 교육", "생활비 지출 및 저축·대출 등 재산관리", "친정 부모 안부 전화", "자신의 옷 구매"],
+        "a": 1,
+        "h": "가구의 경제적 자원을 배분하고 관리하는 권한에서 소외되어 있습니다.",
+        "e": "결혼이주여성은 자녀 양육 등에 비해 생활비 지출, 저축, 대출 등 가구 재산관리 영역에서 의사결정 비율이 매우 낮았습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "여성가족부(2025) 전국 다문화가족 실태조사에서 나타난 '성역할 인식'의 모순적 특징은? [교재 7장 7.3절]",
+        "o": ["'남성도 아이를 돌봐야 한다'는 인식(80% 이상)은 높아졌으나, 실제 가사와 돌봄은 여전히 아내에게 편중되어 있다.", "모든 남성이 전업주부가 되기를 원하고 있다.", "여성의 경제적 자립이 중요하지 않다는 응답이 90%에 달했다.", "아내의 소득이 더 많으면 남성의 자존감이 무조건 상승한다고 응답했다."],
+        "a": 0,
+        "h": "규범적 의식은 평등해졌으나 일상 실천에서는 여전히 가부장적 분업이 지속됩니다.",
+        "e": "남성의 돌봄 참여나 여성 자립 필요성에 대한 동의율은 80%를 넘었으나, 실제 행동에서는 가사와 돌봄이 여성에게 쏠려 있는 격차가 존재합니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "앤서니 브라운의 그림책 『돼지책』이 7강의 주제와 관련하여 던지는 핵심 교훈은? [교재 7장 7.3절]",
+        "o": ["가사노동을 어머니 1인에게 전가하고 착취하던 가족 구성원들이 돌봄의 소중함을 깨닫고 함께 분담해야 한다.", "가족의 화목을 위해 어머니가 절대 집을 나가서는 안 된다.", "남성은 평생 설거지를 해서는 안 된다.", "돼지를 기르는 축산업이 미래 유망 직종이다."],
+        "a": 0,
+        "h": "엄마의 그림자 노동에 무임승차하던 가족들이 스스로 돌봄을 실천하게 되는 이야기입니다.",
+        "e": "『돼지책』은 가사와 돌봄을 엄마에게만 전가하던 가족의 문제를 고발하고, 모든 구성원이 돌봄을 나누는 돌봄민주주의의 필요성을 상징합니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "국제결혼 가정 등 다문화가족 자녀의 법적 국적 취득에 대한 설명으로 옳은 것은? [기말 기출]",
+        "o": ["대한민국 국민과 외국인 사이에서 출생한 자녀는 국적법에 따라 대한민국 국적을 취득한다.", "외국인 어머니에게서 태어난 자녀는 무조건 외국 국적만 갖는다.", "다문화가족 자녀는 만 20세까지 국적이 유예된다.", "국내에서 출생하더라도 부모가 귀화하지 않으면 국적을 얻을 수 없다."],
+        "a": 0,
+        "h": "부모양계혈통주의에 의해 부모 중 한쪽이 한국인이면 출생과 동시에 국적을 취득합니다.",
+        "e": "대한민국 국적법은 부모양계혈통주의를 취하므로, 한국인 배우자와 외국인 배우자 사이에서 태어난 자녀는 한국 국적을 취득합니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "결혼이주민이 경험하는 부부 갈등의 가장 주된 원인(1위)은? [기말 기출]",
+        "o": ["성격 차이", "음주 문제", "종교 갈등", "국적 취득 실패"],
+        "a": 0,
+        "h": "일반 내국인 부부와 마찬가지로 가치관과 성격 차이가 1위를 차지합니다.",
+        "e": "다문화가족 부부의 갈등 및 이혼 사유 조사에서 가장 높은 비율을 차지하는 요인은 '성격 차이'입니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '다문화주의 모델'이 7장의 가족 돌봄 논의에 주는 정책적 시사점은? [교재 7장 7.2절]",
+        "o": ["이주여성에게 한국식 효도와 가부장적 가풍만을 일방적으로 훈련시킨다.", "이주여성의 모국 문화를 존중하고, 돌봄을 사적 희생에 맡기지 않고 사회적 권리로 보장한다.", "외국인 아내의 취업과 사회 진출을 법으로 금지한다.", "다문화가족에게만 가사도우미 비용을 100% 자부담시킨다."],
+        "a": 1,
+        "h": "동화주의적 강요를 벗어나 문화적 인정과 공적 돌봄 지원을 제도화합니다.",
+        "e": "다문화주의 모델은 이주여성을 동화의 대상이 아닌 평등한 주체로 인정하고, 돌봄을 사회화하여 가족 내 성평등과 시민권을 보장합니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '차별적 배제모델'의 관점이 다문화가족의 돌봄 현실에 투영된 양상은? [교재 7장 7.3절]",
+        "o": ["이주여성에게 대통령 선거권을 입국 즉시 부여한다.", "이주여성을 온전한 시민이 아니라 저출산 극복과 노인 수발을 위한 '가정 내 무상 돌봄 도구'로만 취급한다.", "다문화가족의 자녀 양육비를 국가가 전액 현금으로 지원한다.", "모든 이주민에게 이중국적을 무제한 허용한다."],
+        "a": 1,
+        "h": "필요한 돌봄 노동력만 뽑아 쓰고 온전한 시민적 권리에서는 배제하는 태도입니다.",
+        "e": "차별적 배제모델은 이주여성을 주체적 권리자가 아닌, 가부장제 유지와 가사·간병을 대체할 도구적 노동력으로 수단화하는 양태로 나타납니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '이주의 여성화' 현상이 한국의 다문화가족 형성에 미친 구체적 영향은? [교재 7장 7.3절]",
+        "o": ["국경을 넘는 여성들이 단순 부양가족을 넘어 결혼과 돌봄을 매개로 능동적 이주 주체가 되었다.", "남성 노동자만 한국으로 들어오고 여성 이주는 완전히 중단되었다.", "외국인 여성의 취업률이 0%로 떨어졌다.", "국제결혼 시장에서 여성이 남성을 완전히 지배하게 되었다."],
+        "a": 0,
+        "h": "가족 생계와 생존을 위해 여성이 국경을 넘어 결혼 이주에 대거 나섰습니다.",
+        "e": "이주의 여성화는 개도국 여성들이 가족 생계와 계급 이동을 위해 국경을 넘어 주체적으로 이동하며 한국 다문화가족의 다수를 형성하게 했습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '글로벌 상향혼'이 7강의 다문화가족 내 부부 관계에 미치는 이중적 영향은? [교재 7장 7.3절]",
+        "o": ["여성은 국가 발전 수준의 상승을 기대하지만, 가정 내에서는 남편 중심의 하향혼 위계에 갇혀 억압받기 쉽다.", "이주여성이 한국에 오자마자 남편보다 높은 사회적 계급을 즉시 획득한다.", "남편이 아내의 본국으로 완전히 귀화하여 정착한다.", "양국 간의 모든 소득 격차가 즉시 해소된다."],
+        "a": 0,
+        "h": "여성의 상향 욕망과 남성의 가부장적 하향 통제가 충돌하는 지점입니다.",
+        "e": "글로벌 상향혼을 통해 입국한 여성은 경제적 나아짐을 기대하지만, 남편과 시댁의 가부장적 위계와 통제에 직면하는 모순을 겪습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '가치공동체(연대)'가 돌봄민주주의 사회를 구축하기 위해 실천해야 할 방향은? [교재 7장 7.2절]",
+        "o": ["혈연 중심의 폐쇄적 가족주의를 더욱 강화한다.", "시민 모두가 서로를 돌보는 '돌봄인'임을 자각하고, 돌봄 책임을 사회화하는 제도적 연대를 형성한다.", "모든 노인과 아동을 가족 내에서만 부양하도록 법으로 강제한다.", "소수자 집단과의 일체 교류를 중단한다."],
+        "a": 1,
+        "h": "혈연을 넘어선 사회적 연대를 통해 함께 돌보는 책임 제도를 만듭니다.",
+        "e": "가치공동체 연대는 돌봄을 사적 책임에서 사회적 권리로 전환하고, 시민 모두가 돌봄인으로서 함께 돌봄을 제도화하는 데 목적이 있습니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '안정성(유연안정성)' 개념을 돌봄 수행 노동자에게 적용할 때 요구되는 조치는? [교재 7장 7.2절]",
+        "o": ["돌봄 노동자의 해고를 전면 자유화한다.", "일터의 노동 시간을 줄이고 돌봄과 노동을 병행할 수 있도록 사회보장과 고용 안정을 제도적으로 보장한다.", "돌봄 휴가를 사용하는 노동자의 임금을 전액 삭감한다.", "모든 노동자에게 야근과 특근을 의무화한다."],
+        "a": 1,
+        "h": "돌봄 수행을 노동자의 기본 권리로 인정하고 고용 안전망을 결합하는 것입니다.",
+        "e": "돌봄민주주의에서 안정성은 돌봄을 수행하는 노동자가 불안정 노동으로 밀려나지 않도록 노동시간 단축과 사회보장 안전망을 결합하는 것입니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "한국 다문화가족의 1기(미군정 및 6.25 전쟁) 형성 주기에서 발생했던 소수자의 사회적 처우는? [교재 7장 7.3절]",
+        "o": ["국가로부터 파격적인 귀족 작위를 수여받았다.", "단일민족 순혈주의 이데올로기 속에서 '혼혈아'라는 극심한 사회적 낙인과 차별을 받았다.", "외국인학교 설립의 최고 혜택을 누렸다.", "즉시 공무원으로 특별 채용되었다."],
+        "a": 1,
+        "h": "순혈주의 신화 속에서 기지촌 혼혈인들이 겪었던 비극적인 배제 역사입니다.",
+        "e": "1주기 다문화가족은 미군 주둔 과정에서 형성되었으나, 한국 사회의 배타적 단일민족주의로 인해 심각한 사회적 낙인과 차별을 겪었습니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "한국 다문화가족의 2기(1988년 이후) 형성 주기가 지니는 노동사적 배경은? [교재 7장 7.3절]",
+        "o": ["3D 업종 기피에 따른 외국인 노동자 유입과 산업기술연수생 제도로 형성된 이주 노동자 가정", "유럽 전문직 IT 엔지니어들의 대규모 정착", "조선 시대 역관 가문의 부활", "해외 독립운동가 후손들의 집단 귀환"],
+        "a": 0,
+        "h": "88올림픽 이후 국내 제조업 인력난을 메우기 위해 유입된 이주노동자들입니다.",
+        "e": "2주기는 1988년 서울올림픽 전후 3D 업종 인력난과 1991년 산업연수제 도입으로 유입된 외국인 노동자들이 한국에서 가정을 이룬 시기입니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "한국 다문화가족의 3기(1990년대 초 이후) 형성 주기가 폭발적으로 증가한 직접적 계기는? [교재 7장 7.3절]",
+        "o": ["농촌과 공단 지역 미혼 남성들과 중국 및 동남아 여성들의 국제결혼 급증", "남북한의 완전한 국경 개방과 자유 왕래", "서유럽 귀족 가문과의 정략결혼 열풍", "전 세계 난민의 무조건적 한국 입국 허용"],
+        "a": 0,
+        "h": "농촌 총각 장가보내기 및 중개업체를 통한 아시아계 여성과의 혼인 급증입니다.",
+        "e": "3주기는 1990년대 초 농촌 및 영세 공단 미혼 남성들의 혼인난을 해결하기 위해 추진된 중국·동남아 여성과의 국제결혼 폭증기입니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "다문화가족 내에서 '돌봄민주주의'가 실현되지 못하고 있는 가장 결정적인 구조적 이유는? [교재 7장 7.3절]",
+        "o": ["이주여성들이 한국어를 너무 완벽하게 구사해서", "초국가적 가부장제 속에서 가사와 돌봄 책임이 결혼이주여성 1인에게 일방적으로 전가되어 자유와 평등이 박탈되었기 때문", "남편들이 전업주부로만 살기를 고집하기 때문", "국가가 가족 내 모든 대화를 도청하기 때문"],
+        "a": 1,
+        "h": "가부장적 성별 분업이 다문화가정 내에서 더욱 견고하게 작동하고 있습니다.",
+        "e": "다문화가족은 성별 분업과 가부장적 위계가 더 강하게 작동하여, 돌봄이 이주여성의 독박 노동으로 고착화되어 돌봄민주주의가 저해됩니다. [교재 7장 7.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "돌봄을 가족과 여성의 무상 희생에서 사회 전체의 책임으로 전환하는 것을 뜻하는 개념은? [교재 7장 7.2절]",
+        "o": ["가족의 영구 폐쇄", "돌봄의 사회화(탈가족화)", "돌봄의 사유화", "돌봄의 외주 수입"],
+        "a": 1,
+        "h": "개인 농사에서 국가 농사·사회 농사로의 패러다임 전환입니다.",
+        "e": "돌봄의 사회화(탈가족화)는 돌봄을 가족과 여성의 사적 책임에서 국가와 사회가 공적으로 책임지는 권리로 전환하는 것을 뜻합니다. [교재 7장 7.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "사회복지사가 다문화가족과 돌봄민주주의(7강)를 학습하고 실천할 때 지향해야 할 궁극적 사명은? [교재 7장 7.3절]",
+        "o": ["이주여성에게 순종적인 한국 며느리가 되도록 훈육하는 상담관 역할", "가부장적 돌봄 독박 구조를 비판적으로 성찰하고, 선주민과 이주민이 함께 돌봄을 권리로서 나누는 제도적 민주주의를 옹호하는 실천가 역할", "다문화가정의 이혼을 무조건 방지하기 위해 여성의 인내를 강요하는 중재자 역할", "사설 결혼중개업체를 운영하여 다문화가족 매칭을 확대하는 매니저 역할"],
+        "a": 1,
+        "h": "불평등한 돌봄 구조를 바꾸어 시민 모두가 돌봄과 자유를 누리도록 돕는 옹호자입니다.",
+        "e": "사회복지사는 다문화가족 내 가부장적 억압과 돌봄 불평등을 직시하고, 함께 돌봄을 제도화하여 실질적 돌봄민주주의를 확장하는 연대자가 되어야 합니다. [교재 7장 7.3절]"
+        }
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var allQuestions = [];   // 검사를 통과한 전체 문제
+    var questions = [];      // 지금 풀고 있는 문제 묶음(전체 또는 틀린 문제)
+    var curIdx = 0;
+    var wrongCount = 0;      // 현재 문제에서 틀린 횟수
+    var correctFirst = 0;    // 이번 회차에서 한 번에 맞힌 문제 수
+    var missed = [];         // 이번 회차에서 한 번이라도 틀린 문제
+
+    document.title = '사회복지와 문화다양성 퀴즈 [제' + LECTURE.no + '장]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '장: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        allQuestions = list;
+        document.getElementById('problem-screen').style.display = 'none';
+        beginRound(list);
+    }
+
+    // 한 회차 시작: 전체 문제 또는 틀린 문제만 받아서 처음부터 진행
+    function beginRound(list) {
+        questions = list;
+        curIdx = 0;
+        correctFirst = 0;
+        missed = [];
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        updateScore();
+        window.scrollTo(0, 0);
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (allQuestions.indexOf(q) + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            if (wrongCount === 0) { correctFirst++; updateScore(); }
+            showExplanation();
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) missed.push(q);
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 풀던 중에 누르면 한 번 물어봅니다. (묻지 않으려면 if 문 세 줄을 지우세요)
+    function goList() {
+        if (curIdx > 0 && !confirm('퀴즈를 그만하고 목록으로 갈까요?\n지금까지 푼 기록은 저장되지 않아요.')) return;
+        location.href = 'index.html';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    /* ---------- 점수와 다시 풀기 ---------- */
+    // 한 번에 맞힌 문제만 점수로 셉니다. (힌트를 본 뒤 맞히면 점수에 넣지 않아요)
+    function updateScore() {
+        document.getElementById('score-text').textContent = '한 번에 맞힌 문제 ' + correctFirst + '개';
+    }
+
+    function showResult() {
+        var total = questions.length;
+        var score = Math.round(correctFirst / total * 100);
+        var isRetry = total < allQuestions.length;
+
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        document.getElementById('result-title').textContent = isRetry ? '🔁 틀린 문제 복습을 마쳤습니다!' : '🎊 학습을 마쳤습니다!';
+        document.getElementById('result-score').textContent = score + '점';
+        document.getElementById('result-detail').textContent =
+            (isRetry ? '복습한 ' : '전체 ') + total + '문제 중 한 번에 맞힌 문제 ' + correctFirst + '개 (100점 만점)';
+
+        var msg;
+        if (score >= 90) msg = '진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        else if (score >= 70) msg = '잘하고 계세요! 틀린 문제만 한 번 더 풀면 더 단단해져요.';
+        else msg = '괜찮아요. 틀린 문제를 해설과 함께 다시 풀어 보면 금방 늘어요.';
+        document.getElementById('result-msg').textContent = msg;
+
+        var details = document.getElementById('missed-details');
+        var list = document.getElementById('missed-list');
+        list.innerHTML = '';
+        missed.forEach(function (m) {
+            var li = document.createElement('li');
+            li.value = allQuestions.indexOf(m) + 1;
+            li.textContent = m.q;
+            list.appendChild(li);
+        });
+        details.open = false;
+        details.style.display = missed.length ? 'block' : 'none';
+        document.getElementById('missed-summary').textContent = '이번에 틀린 문제 ' + missed.length + '개 보기';
+
+        var retryBtn = document.getElementById('retry-missed-btn');
+        retryBtn.textContent = '❌ 틀린 문제만 다시 풀기 (' + missed.length + '문제)';
+        retryBtn.style.display = missed.length ? 'block' : 'none';
+
+        window.scrollTo(0, 0);
+    }
+
+    function retryAll() { beginRound(allQuestions); }
+    function retryMissed() { if (missed.length) beginRound(missed.slice()); }
+
+    init();
+</script>
+</body>
+</html>

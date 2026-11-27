@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+    .header .score-text { margin-top: 6px; color: #166534; font-size: 1rem; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+    .result-score { margin: 6px 0 4px; font-size: 3.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .result-detail { margin: 0 0 10px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    #result-msg { margin: 0 0 18px; line-height: 1.6; word-break: keep-all; color: #14213d; font-weight: 600; }
+    .missed { text-align: left; margin: 0 0 18px; padding: 10px 16px; border: 1px solid #e0e7f1; border-radius: 10px; }
+    .missed summary { cursor: pointer; font-weight: 700; color: #14213d; padding: 4px 0; }
+    .missed ol { margin: 10px 0 4px; padding-left: 26px; font-size: 0.95rem; line-height: 1.55; word-break: keep-all; color: #2f3640; }
+    .missed li { margin-bottom: 8px; }
+
+    /* 문제 화면 아래의 목록으로 돌아가기 버튼 */
+    .list-btn { width: 100%; padding: 14px; margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: white; color: #14213d; font-family: inherit; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .list-btn:hover { background: #f3f6fa; }
+    .list-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+            <p id="score-text" class="score-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+
+        <button class="list-btn" type="button" onclick="goList()">🏠 목록으로 돌아가기</button>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2 id="result-title">🎊 학습을 마쳤습니다!</h2>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-detail" class="result-detail"></p>
+        <p id="result-msg"></p>
+        <details id="missed-details" class="missed">
+            <summary id="missed-summary"></summary>
+            <ol id="missed-list"></ol>
+        </details>
+        <button id="retry-missed-btn" class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="retryMissed()"></button>
+        <button class="result-btn" type="button" onclick="retryAll()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 9, title: "외국인 노동자와 사회복지 이슈" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "강의요약",
+        "q": "미개간지나 공유지에 돌담 등 경계선을 쳐서 재산권을 주장하며 사유지화하는 현상이 일어난 영국의 토지 자본화 운동은? [강의요약]",
+        "o": ["경작운동", "산업혁명", "인클로저 운동", "계몽주의 운동"],
+        "a": 2,
+        "h": "양모산업 발달과 함께 울타리를 치며 토지의 점유 개념을 소유 개념으로 바꾼 운동입니다.",
+        "e": "인클로저 운동은 미개간지나 공유지에 경계선을 쳐서 사유화한 현상으로, 토지의 점유 개념이 소유 개념으로 변화하는 데 결정적 영향을 미쳤습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "토지의 점유 개념이 소유 개념으로 변화하는 데 영향을 미친 영국에서의 토지의 자본화 현상과 관련된 것은? [워크북 9장]",
+        "o": ["계몽주의 운동", "경작운동", "산업혁명", "인클로저 운동"],
+        "a": 3,
+        "h": "양을 키우기 위해 공유지에 울타리를 치면서 농노를 무산자 노동자로 전락시킨 역사적 사건입니다.",
+        "e": "인클로저(울타리 치기) 운동은 양모 가격 상승에 따라 영주들이 공유지에 울타리를 치고 사유화하면서 일어난 운동입니다. [워크북 9장]"
+    },
+    {
+        "type": "교재",
+        "q": "17세기 인클로저 운동을 비판한 시 '법은 공유지에서 거위를 훔치는 남자나 여자를 가두지만 거위에서 공유지를 훔치는 더 큰 악당은 풀어 줍니다'가 풍자한 본질은? [교재 9장 9.1절]",
+        "o": ["가금류 절도범에 대한 형량 강화", "자연의 공유지를 사유화하여 농노를 결핍으로 내몬 지배계급의 합법적 수탈", "거위 사육 농가의 생산성 증대", "증기기관 발명에 따른 교통 체증"],
+        "a": 1,
+        "h": "작은 도둑은 가두면서 거위의 삶터인 공유지 자체를 훔친 큰 도둑(영주)은 풀어주는 모순을 비판했습니다.",
+        "e": "이 시는 공유지를 사유화하여 농노들을 결핍과 무산자로 내몰고 부를 독점한 영주와 국가 법률의 기만적 모순을 비판적으로 풍자한 것입니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "토머스 모어(T. More)가 저서 『유토피아』에서 인클로저 운동의 비인간적 폐해를 고발하며 남긴 유명한 표현은? [교재 9장 9.1절]",
+        "o": ["양이 사람을 잡아먹는다", "기계가 인간을 지배한다", "화폐는 만악의 근원이다", "토지는 국가의 것이다"],
+        "a": 0,
+        "h": "양모 산업의 이윤을 위해 농민들을 삶터에서 쫓아낸 현실을 비유한 말입니다.",
+        "e": "토머스 모어는 유토피아에서 양모 가격 폭등으로 농경지가 목양지로 바뀌며 농민들이 쫓겨나는 참상을 '양이 사람을 잡아먹는다'고 비판했습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "인클로저 운동이 노동 계급의 탄생에 미친 구조적 영향으로 가장 옳은 것은? [교재 9장 9.1절]",
+        "o": ["모든 농노가 자영농으로 승격되어 지주가 되었다.", "농노들이 신분적으로는 자유의 몸이 되었지만 생산수단을 상실한 무산자가 되어 도시 임금노동자로 전락했다.", "농촌의 공동체적 협동농장이 전국적으로 확대되었다.", "노동자들이 공장의 소유권을 균등하게 분배받았다."],
+        "a": 1,
+        "h": "토지로부터 분리되어 아무것도 소유하지 못하게 된 자유로운 무산자의 등장을 생각하세요.",
+        "e": "인클로저 운동으로 해방된 농노들은 법적으로는 자유로워졌으나 생산수단이 전혀 없는 무산자가 되어, 생존을 위해 자신의 노동력을 팔아야 하는 도시 노동자가 되었습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "중세 봉건사회와 비교할 때 근대 산업혁명 이후 노동자가 처하게 된 노동 환경의 결정적 변화는? [교재 9장 9.1절]",
+        "o": ["자신의 생체 리듬과 속도대로 여유롭게 일하게 되었다.", "기계의 부속품이 되어 기계의 속도와 강도에 자신의 육체를 맞추어야 했다.", "노동 시간과 임금을 노동자 스스로 결정하게 되었다.", "모든 위험 작업이 자동화되어 재해가 완전히 사라졌다."],
+        "a": 1,
+        "h": "증기기관과 기계 중심의 분업 체계 속에서 인간 노동이 기계에 종속된 현실입니다.",
+        "e": "농노 시절에는 자신의 속도대로 일했던 것과 달리, 산업혁명 이후 노동자들은 공장 기계의 작동 속도와 규율에 종속된 부속품으로 전락했습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "마르크스(K. Marx)가 노동력이 거래되는 유통 및 교환 영역을 '천부인권의 낙원'이자 '자유와 평등'의 왕국으로 역설적으로 묘사한 이유는? [교재 9장 9.1절]",
+        "o": ["자본주의가 노동자에게 진정한 자유와 행복을 가져다주었기 때문에", "외견상 자유의지에 따른 평등한 계약처럼 보이지만, 생산 영역으로 들어서는 순간 자본가와 굴종적 노예 관계로 전환되기 때문에", "노동자가 자본가보다 더 우월한 권력을 행사하기 때문에", "국가가 모든 계약을 공산주의적으로 통제하기 때문에"],
+        "a": 1,
+        "h": "시장에서는 대등한 거래자 같지만, 계약 후에는 가죽이 벗겨지길 기다리는 무두질감처럼 종속되는 모순입니다.",
+        "e": "마르크스는 겉으로는 자유롭고 평등한 등가교환 계약처럼 보이지만, 유통 영역을 벗어나면 노동자가 자본가의 지배와 무두질을 당하는 착취 관계로 전락하는 기만을 폭로했습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "자본주의 체제가 탄생하면서 과거에는 거래 대상이 아니었으나 새롭게 상품화된 3대 핵심 요소는? [교재 9장 9.1절]",
+        "o": ["신앙, 도덕, 예술", "노동력, 토지, 자본", "공기, 태양, 우주", "국방, 치안, 법률"],
+        "a": 1,
+        "h": "부역 의무였던 것, 행정 단위였던 것, 귀중품·장비였던 것이 모두 시장 상품이 되었습니다.",
+        "e": "자본주의 이전에는 부역 의무(노동력), 관료·신 귀속(토지), 생산장비(자본)였던 세 요소가 자본주의 체제에서 비로소 시장의 매매 상품이 되었습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "봉건주의 사회의 착취와 자본주의 사회의 노동 착취가 지니는 가장 큰 인식적 차이는? [교재 9장 9.1절]",
+        "o": ["봉건주의 착취는 비가시적이었으나, 자본주의 착취는 명백히 가시적이다.", "봉건주의 영주 부역은 가시적 착취였으나, 자본주의 임금 계약하의 착취는 비가시적이며 자발적 선택으로 오인된다.", "자본주의에서는 노동에 대한 착취가 전혀 발생하지 않는다.", "봉건주의 농노는 자발적으로 부역을 선택했다."],
+        "a": 1,
+        "h": "임금을 주고받는 자유계약의 외피 아래서 착취가 은폐되는 비가시성을 생각하세요.",
+        "e": "봉건사회 부역은 눈에 보이는 가시적 착취였던 반면, 자본주의에서는 자유로운 임금 계약의 외피를 띠어 착취가 비가시적이고 자발적인 것처럼 은폐됩니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "자본주의 사회에서 '화폐'와 '상품'의 성격 변화로 가장 옳은 것은? [교재 9장 9.1절]",
+        "o": ["화폐는 단순한 교환 수단에 머물고, 상품은 오직 인간의 필요(사용가치)만을 위해 제작된다.", "화폐 자체가 이윤을 창출하는 자본이 되고, 상품은 사용가치가 아닌 판매와 이윤 창출(교환가치)을 위해 만들어진다.", "상품의 생산과 유통에 노동력이 전혀 개입되지 않는다.", "화폐의 발행 권한이 민간 노동조합으로 완전히 이양되었다."],
+        "a": 1,
+        "h": "필요를 위한 생산에서 이윤을 위한 판매로, 단순 교환 매개에서 화폐의 자본화로 전환되었습니다.",
+        "e": "자본주의에서 화폐는 투자를 통해 가치를 증식하는 자본이 되었고, 상품은 필요에 따른 사용가치가 아니라 이윤을 목적으로 시장에 팔기 위한 교환가치 중심으로 생산됩니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "마르크스는 상품 판매 후 이윤인 잉여가치가 발생하는데, 이 잉여가치가 무엇으로부터 나온다고 주장했는가? [강의요약]",
+        "o": ["자본", "원료", "생산수단", "노동"],
+        "a": 3,
+        "h": "가격 눈속임이 아닌, 생산 과정에서 투입된 지불되지 않은 잉여 노동에서 나옵니다.",
+        "e": "마르크스에 따르면 이윤(잉여가치)은 상인의 속임수가 아니라 노동자의 지불되지 않은 노동, 즉 노동력의 착취로부터 창출됩니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "불변하는 원재료나 생산수단과 달리 주관적으로 측정할 수 없는 가변법칙적인 가치를 지녀 잉여가치를 창출하는 원천은? [워크북 9장]",
+        "o": ["원재료", "노동력", "생산수단", "자본"],
+        "a": 1,
+        "h": "자본가가 고용한 인간의 정신적·육체적 힘인 가변가치입니다.",
+        "e": "원재료와 설비는 불변자본인 반면, 인간의 노동력은 생산 과정에서 가치를 스스로 증식시키는 가변가치로서 잉여가치의 유일한 원천입니다. [워크북 9장]"
+    },
+    {
+        "type": "교재",
+        "q": "근로계약서상 8시간 노동 계약에도 불구하고 자본가가 더 많은 잉여가치(이윤)를 뽑아낼 수 있는 근본적 비밀은? [교재 9장 9.1절]",
+        "o": ["노동 시간은 명시되어 있으나 단위 시간당 '노동 강도'와 실제 생산량은 계약서에 명시되지 않기 때문", "국가가 모든 공장의 생산품 가격을 매일 두 배로 올려주기 때문", "노동자가 자발적으로 임금의 절반을 회사에 기부하기 때문", "기계 설비가 스스로 노동력을 만들어내기 때문"],
+        "a": 0,
+        "h": "계약된 시간 안에서 노동 강도를 높여 투입 대비 산출을 극대화하는 기제입니다.",
+        "e": "노동 계약에는 노동 시간(8시간)만 적혀 있을 뿐 노동 강도와 속도는 명시되지 않으므로, 자본가는 노동 강도를 강화하여 지불 임금 이상의 잉여가치를 창출합니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국 광산과 영국 광산의 노동 시간 측정 기준 차이가 보여주는 잉여가치 발생의 시사점은? [교재 9장 9.1절]",
+        "o": ["영국은 회사 문을 들어설 때부터 노동 시간이 시작되지만, 한국은 막장에 들어가 채굴을 시작할 때부터 계산되어 한국에서 미지불 노동과 잉여가치가 더 많이 발생한다.", "영국 광부들은 임금을 전혀 받지 않는다.", "한국 광산은 막장까지 이동하는 시간을 3배로 보상해 준다.", "양국 모두 노동 시간이 생산량과 무관하다."],
+        "a": 0,
+        "h": "회사 진입 시점 vs 실제 채굴 시작 시점의 차이로 인한 노동력 착취의 격차입니다.",
+        "e": "동일한 8시간이라도 한국은 막장 채굴 시작부터 노동 시간을 인정하여 이동 준비 시간이 공짜 노동으로 흡수되므로 더 많은 잉여가치가 자본가에게 귀속됩니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "1844년 독일 슐레지엔 지방 직조공들이 임금 인상 파업을 일으켰던 구조적 배경은? [교재 9장 9.1절]",
+        "o": ["독일이 산업혁명의 후발주자로서 영국과의 가격 경쟁을 위해 직조공들에게 극단적인 저임금 노동을 강요했기 때문", "독일 황제가 직조공들에게 귀족 작위를 남발했기 때문", "직조공들이 방직 공장의 기계를 모두 매입하려 했기 때문", "유럽 전역에 직물 수요가 완전히 사라졌기 때문"],
+        "a": 0,
+        "h": "후발 공업국이 품질 열세를 만회하기 위해 선택한 저임금 쥐어짜기 전략이었습니다.",
+        "e": "독일은 영국의 선진 방직업에 맞서 가격 경쟁력을 확보하고자 직조공들의 임금을 삭감하고 착취를 극대화했으며, 이에 직조공들이 봉기했습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "케테 콜비츠(K. Kollwitz)의 1897년 판화 연작 「직조공의 행진」이 묘사하고 있는 역사적 진실은? [교재 9장 9.1절]",
+        "o": ["회사가 어렵다며 임금을 체불하면서도 사장은 호화 저택을 짓는 자본주의 모순에 맞서 당당히 권리를 요구하러 가는 직조공들의 투쟁", "독일 황제의 즉위를 축하하는 화려한 거리 행진", "직조공들이 사장에게 감사의 꽃다발을 전달하는 평화로운 의식", "기계를 파괴하고 농촌으로 돌아가는 러다이트 운동"],
+        "a": 0,
+        "h": "굶주림과 절망 속에서 사장의 저택으로 행진하던 노동자들의 집단적 저항입니다.",
+        "e": "케테 콜비츠는 사장의 착취와 번영 뒤에서 굶주리다 못해 단체 행동에 나선 슐레지엔 직조공들의 처절하고 결연한 행진을 판화로 고발했습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "하인리히 하이네의 시 「슐레지엔의 직조공」에서 직조공들이 독일의 수의를 짜며 퍼부은 '세 겹의 저주' 대상이 아닌 것은? [교재 9장 9.1절]",
+        "o": ["기도를 조롱하고 우롱한 '신'", "마지막 한 푼마저 빼앗고 개처럼 쏘아 죽이라 한 '부자들의 왕'", "부패와 타락 속에 구더기가 살판을 만난 '그릇된 조국'", "함께 고통받는 동료 '농민과 빈민'"],
+        "a": 3,
+        "h": "신, 왕, 조국이라는 지배 이데올로기와 국가 권력 3자를 저주했습니다.",
+        "e": "하이네의 시에서 세 겹의 저주는 자신들을 외면한 '신', 군대를 동원해 진압한 '왕', 부패와 억압의 '조국'을 향한 것이었습니다. [교재 9장 9.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "마르크스와 엥겔스가 『공산당 선언』에서 밝힌 '부르주아지를 전 지구상으로 내모는' 자본의 본질적 동력은? [교재 9장 9.2절]",
+        "o": ["전 세계에 민주주의와 인권을 전파하려는 인도주의적 열망", "자신들의 생산물의 판로(시장)를 부단히 확장하려는 욕구", "오지 원주민들에게 무상으로 의약품을 보급하려는 목적", "국경을 철폐하여 세계 평화 연방을 세우려는 계획"],
+        "a": 1,
+        "h": "국내 시장의 포화를 넘어 끊임없이 상품을 팔아야만 생존할 수 있는 자본의 팽창성입니다.",
+        "e": "자본주의는 이윤 창출을 위해 생산을 멈출 수 없으며, 과잉 생산된 상품의 판로를 개척하기 위해 부르주아지를 전 지구적 팽창으로 내몹니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "자본의 세계화가 국민국가의 정치 체제에 가져온 필연적 결과로서 마르크스와 엥겔스가 지목한 것은? [교재 9장 9.2절]",
+        "o": ["지방 분권화와 소규모 자치 도시의 난립", "생산수단과 소유의 집적에 수반된 '정치적 중앙집권(하나의 정부, 하나의 법률, 하나의 관세구역)'", "군대와 경찰 등 공권력 기구의 완전한 해체", "모든 국가 관세와 세금 제도의 영구적 폐지"],
+        "a": 1,
+        "h": "독립된 지방들이 통일된 단일 시장과 단일 관세 구역으로 통합된 배경입니다.",
+        "e": "자본은 분산된 생산수단과 인구를 집중시키고 통일된 시장 규칙을 확보하기 위해 단일한 법률, 정부, 관세구역을 갖춘 정치적 중앙집권 국가를 형성시켰습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "마르크스가 규정한 '현대적 자본의 역사'가 시작된 역사적 전제 조건과 출발 시기는? [교재 9장 9.2절]",
+        "o": ["기원전 고대 그리스의 화폐 유통기", "16세기 세계무역과 세계시장이 형성된 때", "18세기 중반 증기기관차의 최초 개통기", "20세기 말 인터넷 정보통신 혁명기"],
+        "a": 1,
+        "h": "지리상의 발견 이후 세계적 차원의 상품 유통과 상업이 발달한 시기입니다.",
+        "e": "마르크스는 상품 유통이 자본의 출발점이며, 16세기 세계무역과 세계시장의 형성이 현대 자본주의 역사의 시작점이라고 밝혔습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "마르크스와 엥겔스가 비판한 '자본의 국제분업화'가 초래한 전 지구적 종속 관계의 모습은? [교재 9장 9.2절]",
+        "o": ["농촌을 도시에 의존하게 만든 것처럼, 농업민족을 부르주아 민족에, 동양을 서양에 의존하게 만들었다.", "모든 저개발국이 서구 문명국과 대등한 산업 국가로 자립했다.", "아시아와 아프리카의 자본이 유럽을 경제적으로 식민화했다.", "전 지구상의 모든 무역 관세와 임금 격차가 완전히 사라졌다."],
+        "a": 0,
+        "h": "도시-농촌의 수탈적 분업이 국가 간 제국주의적·식민지적 위계로 투영되었습니다.",
+        "e": "국제분업화는 서구 산업국가가 완제품 시장을 독점하고, 저개발국과 동양은 원료 공급지와 소비 시장으로 전락하여 종속되는 불평등 구조를 낳았습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "\"천 명이 실직하고 있는 바로 그때에 일손이 부족하다고 한탄하는 소리가 들려오는 것은 모순임에 틀림없다\"는 마르크스의 지적이 가리키는 자본주의의 병리 현상은? [교재 9장 9.2절]",
+        "o": ["노동자들이 일하기를 극단적으로 게을리하기 때문", "분업화와 탈숙련화로 기존 숙련공을 대량 해고하면서도, 더 값싸고 대체하기 쉬운 미숙련·비숙련 노동력만을 끝없이 요구하는 모순", "공장의 모든 기계가 고장 났기 때문", "정부가 노동자의 취업을 법으로 금지했기 때문"],
+        "a": 1,
+        "h": "숙련 노동자를 내쫓고 단순화된 일자리에 저임금 대체 인력을 찾는 자본의 이중성입니다.",
+        "e": "자본주의 분업화는 숙련공의 일자리를 박탈해 대량 실업을 낳으면서도, 더 값싼 미숙련 노동력을 끊임없이 갈구하는 구조적 모순을 보입니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "피터 고완(P. Gowan)이 갈파한 '세계화(지구화)'의 냉혹한 실체는? [교재 9장 9.2절]",
+        "o": ["모든 나라의 고유한 전통 문화를 완벽히 보존하는 평화 운동", "한 나라의 정치·경제를 중심부 나라의 상품·기업·금융기관에 개방하고 국가 정책을 '워싱턴의 결정'에 종속시키는 것", "개발도상국에 대한 선진국의 조건 없는 무상 원조 프로젝트", "국제연합(UN)을 통한 세계 단일 정부의 평화적 수립"],
+        "a": 1,
+        "h": "IMF와 세계은행 등을 통해 중심부 자본의 요구에 한 나라의 주권을 종속시키는 과정입니다.",
+        "e": "고완은 세계화가 중심부 강대국과 금융자본에 시장을 강제 개방하고, 해당국의 정책 주권을 워싱턴의 합의(IMF, 미국 재무부 등)에 종속시키는 기제라고 비판했습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "페트라스와 벨트마이어(Petras & Veltmeyer)가 분석한 '세계화 담론'과 '제국주의의 실재' 간의 대비로 옳은 것은? [교재 9장 9.2절]",
+        "o": ["세계화는 국가 간 상호의존과 공통 이익을 주장하지만, 제국주의는 다국적기업과 강대국이 저발전국 노동계급을 지배·착취함을 강조한다.", "세계화는 오직 군사적 점령만을 추구한다.", "제국주의는 전 지구적 평등 복지를 실현하는 정책이다.", "세계화와 제국주의는 완전히 동일한 용어로 차이가 없다."],
+        "a": 0,
+        "h": "아름다운 상호의존이라는 수사 뒤에 숨겨진 다국적 자본의 착취 현실을 대비했습니다.",
+        "e": "지배 담론으로서 세계화는 윈윈(Win-Win)과 상호의존을 설파하지만, 그 실질은 다국적 자본과 패권국이 저발전국의 자원과 노동을 수탈하는 제국주의적 지배입니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "세계화는 국가 간 교역 증대를 통해 상호 이익을 증진시켜 세계적 부가 증식하고 '낙수 효과(트리클다운)'가 나타난다고 보는 긍정적 관점은? [강의요약]",
+        "o": ["다운그레이드 이론", "업그레이드 이론", "탑다운 이론", "바텀업 이론"],
+        "a": 1,
+        "h": "신자유주의 시장 개방을 옹호하며 값싸고 다양한 재화 향유를 강조하는 이론입니다.",
+        "e": "업그레이드 이론은 신자유주의에 기반하여 무역 확대로 부가 증식되면 아래로 흘러넘쳐 모두가 혜택을 본다는 낙수 효과를 주장합니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "세계화는 불가피한 대세가 아니라 특정 세력관계의 산물이며, 초국적 기업만 이득을 보고 하청업체 노동자는 희생당한다고 보는 비판적 관점은? [워크북 9장]",
+        "o": ["바닥을 향한 경주이론", "톱다운 이론", "업그레이드 이론", "바텀업 이론"],
+        "a": 0,
+        "h": "규제 완화와 저임금 착취를 위해 각국이 경쟁적으로 노동 조건을 후퇴시키는 현상입니다.",
+        "e": "바닥을 향한 경주(Race to the bottom) 이론은 세계화가 권력 위계 속에서 특정 초국적 자본만 살찌우고 취약 계층의 노동 조건을 바닥으로 내몬다고 봅니다. [워크북 9장]"
+    },
+    {
+        "type": "교재",
+        "q": "생산적 실물 투자보다 단기 시세차익만을 노리는 투기성 금융자본이 국경을 넘나들며 세계시장을 도박판으로 만든다는 비판을 담은 용어는? [교재 9장 9.2절]",
+        "o": ["카지노 자본주의(Casino Capitalism)", "돌봄 자본주의", "온정적 자본주의", "국가독점 사회주의"],
+        "a": 0,
+        "h": "투기 자본의 파괴적 속성을 도박장에 빗댄 표현입니다.",
+        "e": "카지노 자본주의는 금융자본이 고용 창출이나 실물 생산 대신 환율, 주식, 파생상품 등의 단기 시세차익 투기에 몰두하여 시장을 불안정하게 만드는 현상을 비판합니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1970년대 후반 신자유주의가 대두하게 된 결정적인 세계경제적 배경은? [교재 9장 9.2절]",
+        "o": ["1929년 뉴욕 증시 대공황의 발생", "1970년대 오일쇼크와 베트남전쟁에 따른 스태그플레이션 속에서 이전의 케인스주의가 한계를 드러낸 것", "제2차 세계대전의 종전과 마셜 플랜의 성공", "소련의 해체와 바르샤바 조약기구의 탄생"],
+        "a": 1,
+        "h": "국가 개입을 중시하던 복지국가 모델이 경기 침체와 물가 상승으로 위기에 직면한 시기입니다.",
+        "e": "1970년대 오일쇼크 등으로 케인스주의적 국가 개입이 위기를 맞자, 시카고학파를 중심으로 시장 만능과 탈규제를 외치는 신자유주의가 급부상했습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "신자유주의적 세계화를 이끈 대표적인 정치 지도자 두 명과 경제학파는? [교재 9장 9.2절]",
+        "o": ["영국의 대처와 미국의 레이건, 시카고 경제학파", "독일의 비스마르크와 미국의 루스벨트, 케인스학파", "프랑스의 드골과 소련의 레닌, 마르크스학파", "한국의 세종대왕과 미국의 링컨, 고전학파"],
+        "a": 0,
+        "h": "대처리즘과 레이거노믹스로 대변되는 시장주의 정치 흐름입니다.",
+        "e": "신자유주의는 영국의 마거릿 대처 총리와 미국의 로널드 레이건 대통령, 그리고 프리드먼의 시카고학파가 주도했습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "신자유주의적 세계화가 가속화되면서 전 지구적으로 확립된 무역 규범 체제와 정보 인프라는? [교재 9장 9.2절]",
+        "o": ["국제연맹과 전신망", "WTO(세계무역기구) 체제의 탄생과 정보통신 혁명", "바르샤바 조약기구와 봉화대", "코민테른과 무전기"],
+        "a": 1,
+        "h": "1995년 출범하여 자유무역 규범을 강제한 기구와 IT 기술의 결합입니다.",
+        "e": "교통·통신의 비약적 발달(정보 혁명)과 글로벌 자유무역 규범인 WTO 체제의 출범은 신자유주의 세계화를 급속도로 확장시켰습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "신자유주의적 세계화가 각국의 노동 현장에 초래한 파괴적 결과가 아닌 것은? [교재 9장 9.2절]",
+        "o": ["노동시장의 유연화와 비정규직의 대량 양산", "노동 빈민(워킹 푸어)과 노동의 질 저하", "모든 노동자의 정규직 전환과 평생직장 보장", "빈부격차 심화와 일중독 확산"],
+        "a": 2,
+        "h": "해고를 쉽게 만들고 불안정 노동을 확산시키는 정책입니다.",
+        "e": "신자유주의는 해고의 자유화와 노동 유연화를 밀어붙여 비정규직, 노동 빈민, 양극화를 심화시켰으며 평생직장 보장과는 정반대로 작동했습니다. [교재 9장 9.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "한나 아렌트(H. Arendt) 등의 관점에서 정의한 인간의 '노동(Labor)'에 대한 설명으로 옳은 것은? [교재 9장 9.3절]",
+        "o": ["단순히 돈을 벌기 위해 마지못해 하는 동물적 반응", "인간이 자신의 존재를 유지·재생산·발전시키기 위해 행하는 대상적 활동이자 창조적인 전반적 생활활동 과정", "기계 설비의 감가상각을 보전하는 물리적 마찰력", "자본가의 명령을 무조건 복종하는 노예의 의무"],
+        "a": 1,
+        "h": "인간 고유의 목적의식과 창조성을 담아 자연과 상호작용하는 주체적 활동입니다.",
+        "e": "노동은 인간이 자기 존재를 보전하고 세계를 실천적으로 가공하며 자아를 실현하는 창조적이고 목적의식적인 생명 활동입니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "'노동력(Labor Power)'의 정의와 자본가가 노동력을 구매할 때 마주하는 결정적 특수성은? [교재 9장 9.3절]",
+        "o": ["노동력은 노동자의 정신적·육체적 능력의 총체이며, 다른 원자재와 달리 노동력을 담지한 '살아있는 인간'과 절대 분리될 수 없다.", "노동력은 공산품처럼 인간 없이 컨테이너에 담아 따로 배송할 수 있다.", "노동력은 한번 구매하면 영구적으로 자본가의 사유재산이 된다.", "노동력의 가치는 자본가의 마음대로 무한히 조작할 수 있다."],
+        "a": 0,
+        "h": "노동력을 고용한다는 것은 그 노동력을 지닌 인간 전체가 함께 온다는 뜻입니다.",
+        "e": "노동력은 노동 수단을 매개로 투하되는 인간의 심신 능력이며, 노동력이라는 상품은 노동자라는 살아있는 인격체와 분리될 수 없는 특수성을 지닙니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "워크북",
+        "q": "노동의 이동이 전 지구적 세계화와 맞물려 가능해진 근본적인 생산 방식의 변화는? [워크북 9장]",
+        "o": ["생산의 숙련화", "생산의 전문화", "생산의 특수화", "생산의 분업화"],
+        "a": 3,
+        "h": "작업을 세분화하고 단순화하여 장인의 지식이 없어도 누구나 일할 수 있게 된 변화입니다.",
+        "e": "자본주의 생산의 분업화와 탈숙련화는 노동 과정을 극도로 단순화시켜, 언어가 통하지 않는 외국인 미숙련 노동자도 쉽게 투입될 수 있게 만들었습니다. [워크북 9장]"
+    },
+    {
+        "type": "교재",
+        "q": "아담 스미스가 『국부론』에서 핀(Pin) 공장 사례로 극찬했던 분업화가 노동자에게 가져온 역설적 결과는? [교재 9장 9.3절]",
+        "o": ["노동자가 모든 제조 공정을 통달한 위대한 장인으로 성장했다.", "장인의 구상 능력을 박탈하고 작업을 극도로 파편화하여 노동자를 쉽게 대체 가능한 부속품(탈숙련화)으로 만들었다.", "노동자의 노동 시간이 하루 1시간으로 줄어들었다.", "노동자가 공장의 지분을 절반 이상 소유하게 되었다."],
+        "a": 1,
+        "h": "생산성은 수천 배 폭증했으나 노동자는 언제든 갈아 끼울 수 있는 단순 나사못이 되었습니다.",
+        "e": "분업화는 대량생산을 이끌었지만, 노동자에게서 종합적 숙련을 빼앗아 단순 반복 노동자로 전락시킴으로써 언제든 교체 가능한 무기력한 존재로 만들었습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "마르크스가 갈파한 자본가의 노동력 대체 법칙으로 옳은 것은? [교재 9장 9.3절]",
+        "o": ["자본가는 기능공을 무기능공으로, 숙련공을 미숙련공으로, 남성을 여성으로, 성인을 아동으로 교체하여 더 적은 비용으로 더 많은 노동력을 구매하려 한다.", "자본가는 언제나 가장 비싼 고학력 노동자만을 선호한다.", "자본가는 아동 노동을 법적으로 영구 금지하기 위해 앞장선다.", "자본가는 노동자의 임금을 매년 자발적으로 두 배씩 인상한다."],
+        "a": 0,
+        "h": "저임금 취약 집단으로 노동력을 끊임없이 대체하여 생산비를 절감하려는 자본의 속성입니다.",
+        "e": "자본은 동일한 자본 가치로 더 많은 노동력을 쥐어짜기 위해 숙련 노동을 미숙련, 여성, 아동, 이주노동자의 싼 노동력으로 끊임없이 대체해 나갑니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "이주노동이 발생하는 메커니즘을 '자본의 입장'과 '이주노동자의 입장'에서 바르게 대비한 것은? [교재 9장 9.3절]",
+        "o": ["자본: 이윤율 하락 해소와 생산비 절감 / 이주노동자: 가족과 자신의 절박한 생존의 문제", "자본: 전액 무상 자선 복지 실천 / 이주노동자: 취미 생활과 레저 관광", "자본: 외국어 무료 교육 봉사 / 이주노동자: 조기 은퇴 후 휴양", "자본: 노동시간 단축 추진 / 이주노동자: 무보수 자원봉사"],
+        "a": 0,
+        "h": "자본에게는 생산 단가를 낮추는 문제이고, 이주민에게는 먹고사는 생존의 문제입니다.",
+        "e": "자본은 국내 임금 상승에 따른 이윤율 저하를 막기 위해 싼 노동력을 찾고, 이주노동자는 본국의 빈곤을 벗어나 가족의 생존을 지키기 위해 국경을 넘습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "20세기 초 하와이 사탕수수 농장에 고용된 한인 이주노동자의 수기에서 폭로된 비인간적 노동 실태는? [교재 9장 9.3절]",
+        "o": ["십장(루나)이 채찍을 휘두르며 허리조차 펴지 못하게 감시했고, 이름 대신 번호표로 불렸다.", "매일 4시간만 일하고 최고급 호텔에서 숙박했다.", "하와이 주지사와 매주 골프를 치며 휴가를 즐겼다.", "남성과 여성이 완전히 동일한 최고 수준의 임금을 받았다."],
+        "a": 0,
+        "h": "새벽 5시부터 일하며 번호로 불리고 사병 막사 같은 판잣집에서 담요 한 장으로 버틴 삶입니다.",
+        "e": "하와이 플랜테이션 한인 노동자들은 가혹한 체벌, 이름 대신 번호표 패용, 일당 차별(남 67센트, 여 50센트) 등 인간 이하의 노예적 대우를 받았습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "1991년 16세 나이로 한국에 입국했다가 프레스 기계에 손가락 세 개를 잃고 쫓겨난 네팔 소년 '먼주'의 사례가 증명하는 한국 사회의 모순은? [교재 9장 9.3절]",
+        "o": ["한국이 과거 노동 송출국 시절 겪었던 잔혹한 착취를, 이제는 노동 수신국이 되어 외국인 노동자에게 똑같이 대물림하고 있다는 현실", "한국의 모든 제조업 공장이 최첨단 의료 시설을 완비했다는 사실", "미등록 이주노동자에게 즉시 영주권을 부여했다는 미담", "외국인 노동자의 산재 사고율이 0%라는 통계"],
+        "a": 0,
+        "h": "송출국에서 수신국으로 전환되었으나, 차별과 노동력 착취 구조는 그대로 반복되었습니다.",
+        "e": "먼주의 비극은 한국이 과거 하와이, 파독 광부 등 송출국 시절 겪은 설움을 망각하고, 수신국이 되자 외국인 노동자를 잔혹하게 소모품 취급하는 부끄러운 현실을 드러냅니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "레닌(V. I. Lenin)이 지적한 제국주의 자본의 '기생성'과 외국인 노동자 착취의 특징은? [교재 9장 9.3절]",
+        "o": ["본국 노동자의 특정 상층 부류를 높은 임금으로 매수하여 포섭하고, 후진국에서 온 값싼 외국인 노동자를 무제한적으로 가혹하게 착취한다.", "모든 식민지 노동자에게 최고급 경영자 지위를 부여한다.", "자본주의 국가들이 이윤 추구를 전면 중단하고 사회주의로 전환한다.", "외국인 노동자에게 본국 노동자보다 10배 높은 임금을 지급한다."],
+        "a": 0,
+        "h": "국내 상층 노동자는 달래고, 취약한 이주노동자는 밑바닥에서 극단적으로 쥐어짜는 분할 지배입니다.",
+        "e": "레닌은 제국주의 국가들이 자국 노동자 일부를 매수해 불만을 잠재우는 대신, 후진국 출신 이주노동자를 초저임금으로 가혹하게 착취하여 기생한다고 분석했습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "노동시장의 유연성과 취약계층의 안정성(고용 및 사회보장)을 동시에 조정을 통해 제고하고자 하는 북유럽의 정책 전략은? [강의요약]",
+        "o": ["노동시장의 안정성", "노동시장의 유연성", "노동시장의 고용안정성", "노동시장의 유연안정성"],
+        "a": 3,
+        "h": "Flexibility(유연성)와 Security(안정성)를 합성한 신조어입니다.",
+        "e": "유연안정성(Flexicurity)은 기업의 자유로운 고용 조정을 허용하되, 실직자에게 높은 실업급여와 재취업 훈련을 보장하는 북유럽의 상생 모델입니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "덴마크와 네덜란드가 해고가 비교적 자유로움에도 불구하고 OECD 국가 중 '직장 불안정성'이 최하위 수준을 유지하는 비결은? [교재 9장 9.3절]",
+        "o": ["임금의 약 70%를 보장하고 최장 4년 동안 지급되는 든든한 실업수당과 강력한 공적 안전망", "해고된 노동자를 무조건 경찰에 구금하기 때문", "모든 국민에게 기업 주식을 강제로 매수하게 하기 때문", "실업자에게 세금을 10배로 무겁게 물리기 때문"],
+        "a": 0,
+        "h": "해고되더라도 생존이 벼랑 끝으로 내몰리지 않는 사회보장 쿠션이 있기 때문입니다.",
+        "e": "덴마크 등은 해고 규제가 느슨하지만, 이전 임금의 70%에 달하는 실업수당을 최장 4년간 지급하고 재취업을 전폭 지원하므로 노동자의 생존이 위협받지 않습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국 경영계가 주장해 온 '노동 유연화'가 북유럽의 '유연안정성'과 근본적으로 다른 점은? [교재 9장 9.3절]",
+        "o": ["한국의 노동 유연화는 사회안전망 확충 없이 오직 정리해고의 용이성과 비정규직 확산 등 기업 편의적 수단으로만 추진되었기 때문", "한국은 실업수당을 10년 동안 지급하기 때문", "한국 노동자들은 자발적으로 해고되기를 원하기 때문", "한국에는 정규직 제도가 전혀 존재하지 않기 때문"],
+        "a": 0,
+        "h": "안정성(사회보장)이라는 날개 없이 유연성(해고)만 강요해 온 한국적 한계입니다.",
+        "e": "한국의 노동 유연화는 해고와 외주화만 쉽게 만들었을 뿐, 노동자의 생존을 지켜줄 사회안전망 구축(안정성)을 외면하여 노동 불안정을 심화시켰습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "칼 폴라니(K. Polanyi)가 『거대한 전환』에서 밝힌 '허구 상품(Fictitious Commodities)'의 3대 요소는? [교재 9장 9.3절]",
+        "o": ["자동차, 텔레비전, 냉장고", "토지, 노동, 화폐", "금, 은, 다이아몬드", "의류, 식품, 주택"],
+        "a": 1,
+        "h": "원래 시장에서 판매하기 위해 생산된 물건이 아닌 자연, 인간 활동, 사회적 구매력입니다.",
+        "e": "폴라니는 토지(자연), 노동(인간 생명 활동), 화폐(사회적 정책 수단)는 시장에 내다 팔려고 생산된 것이 아니므로 허구 상품이라고 규정했습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "칼 폴라니가 시장 경제가 상품이 되지 말아야 할 인간과 자연까지 상품화하여 모든 가치를 갈아 파괴하는 양상을 빗댄 유명한 은유는? [교재 9장 9.3절]",
+        "o": ["사탄의 맷돌(Satanic Mill)", "천사의 나팔", "트로이의 목마", "판도라의 상자"],
+        "a": 0,
+        "h": "자기조정 시장의 맹폭 속에서 인간성을 빻아버리는 기계 맷돌의 비유입니다.",
+        "e": "폴라니는 통제되지 않는 자유시장 체제가 인간의 노동과 자연을 맷돌에 넣고 빻아 파괴해 버리는 참상을 '사탄의 맷돌'이라고 비판했습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "독일의 극작가 막스 프리쉬(M. Frisch)가 이주노동자의 인간적 권리를 외면한 유럽 사회를 비판하며 남긴 유명한 명언은? [교재 9장 9.3절]",
+        "o": ["우리는 노동력을 불렀는데, 사람이 왔다", "우리는 상품을 샀는데, 쓰레기가 왔다", "우리는 손님을 맞았는데, 주인이 되었다", "우리는 평화를 원했는데, 전쟁이 왔다"],
+        "a": 0,
+        "h": "노동력이라는 생산 요소만 뽑아 쓰고 싶었으나, 감정과 삶을 지닌 온전한 인간이 입국했다는 성찰입니다.",
+        "e": "스위스 작가 막스 프리쉬는 '우리는 노동력을 불렀는데, 사람이 왔다(Man hat Arbeitskräfte gerufen, und es kamen Menschen)'며 노동력 뒤에 가려진 인간 존엄을 환기했습니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "영화 <나의 가족, 나의 도시(Almanya)>에서 터키 출신 100만 한 번째 이주노동자 후세인 할아버지 가족의 이야기가 전하는 핵심 메시지는? [교재 9장 9.3절]",
+        "o": ["이주노동자는 단순한 경제적 수치가 아니라, 역사와 문명을 일구고 사회를 함께 풍요롭게 만든 존엄한 인간이라는 점", "외국인 노동자는 반드시 3년 안에 본국으로 돌아가야 한다는 점", "터키인들은 독일 문화를 전면 거부해야 한다는 점", "국제결혼은 오직 같은 국적끼리만 해야 한다는 점"],
+        "a": 0,
+        "h": "45년간 독일 사회에 기여하며 살아온 이주민 가족의 정체성과 인간다운 삶을 그렸습니다.",
+        "e": "영화는 이주노동자가 단순히 값싼 노동력이 아니라, 세대를 이어 정착하며 사회의 과거와 현재, 미래를 함께 건설한 주체적 인간임을 보여줍니다. [교재 9장 9.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '필라델피아 선언(1944)' 제1조가 천명한 가장 핵심적인 원칙은? [2025 출제/교재 9장 9.3절]",
+        "o": ["노동은 상품(재화)이 아니다 (Labor is not a commodity)", "노동자는 파업할 권리가 없다", "모든 기업은 노동자를 자유롭게 해고할 수 있다", "국제 무역은 관세를 100% 부과해야 한다"],
+        "a": 0,
+        "h": "인간의 노동을 시장 매매 대상인 물건이나 재화로 취급해서는 안 된다는 ILO 헌장의 핵심입니다.",
+        "e": "1944년 국제노동기구(ILO) 필라델피아 선언은 '노동은 상품이 아니다'라는 대원칙을 세워 노동자의 기본권과 인간 존엄성을 선언했습니다. [2025 출제]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '차별적 배제모델'의 논리가 9장의 외국인 노동자 이슈에 투영된 본질은? [2025 출제/교재 9장 9.3절]",
+        "o": ["외국인에게 입국 즉시 참정권과 대통령 출마 자격을 주는 모델", "이주노동자를 단지 필요한 노동력으로만 한시적으로 활용하고, 정주권과 온전한 시민권 등 사회적 성원권은 철저히 배제하는 모델", "외국인 노동자에게 무상 주택과 연금을 전액 지급하는 모델", "단일민족주의를 완전히 폐기하고 다문화를 헌법에 명시하는 모델"],
+        "a": 1,
+        "h": "필요한 노동력만 뽑아 쓰고 영구 정착과 시민으로서의 통합은 가로막는 배타적 체제입니다.",
+        "e": "차별적 배제모델은 이주노동자의 신체와 노동력만 생산 현장에 이용할 뿐, 인간으로서의 기본권과 영주 정착은 원천 차단하는 이중성을 갖습니다. [2025 출제]"
+    },
+    {
+        "type": "보충",
+        "q": "사회복지사가 9강(외국인 노동자와 사회복지 이슈)을 학습하고 실천할 때 지녀야 할 궁극적 질문과 태도는? [교재 9장 9.3절]",
+        "o": ["외국인 노동자를 사탄의 맷돌에 갈려 나가는 노동력(상품)으로 볼 것인가, 아니면 권리와 존엄성을 지닌 온전한 '인간'으로 옹호할 것인가 성찰하는 태도", "기업의 이윤 극대화를 위해 불법체류 노동자를 적극 감시·신고하는 태도", "외국인 노동자에게 한국의 전통 예절만을 주입하는 태도", "사설 인력파견업체를 차려 중개 수수료를 챙기는 태도"],
+        "a": 0,
+        "h": "'노동력인가, 인간인가?'라는 강의의 화두를 사회복지 실천의 가치로 삼아야 합니다.",
+        "e": "사회복지사는 이주노동자를 자본의 도구나 상품이 아닌 보편적 인권과 존엄성을 지닌 인간으로 승인하고, 노동 착취와 구조적 부정의에 맞서 연대해야 합니다. [교재 9장 9.3절]"
+        }
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var allQuestions = [];   // 검사를 통과한 전체 문제
+    var questions = [];      // 지금 풀고 있는 문제 묶음(전체 또는 틀린 문제)
+    var curIdx = 0;
+    var wrongCount = 0;      // 현재 문제에서 틀린 횟수
+    var correctFirst = 0;    // 이번 회차에서 한 번에 맞힌 문제 수
+    var missed = [];         // 이번 회차에서 한 번이라도 틀린 문제
+
+    document.title = '사회복지와 문화다양성 퀴즈 [제' + LECTURE.no + '장]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '장: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        allQuestions = list;
+        document.getElementById('problem-screen').style.display = 'none';
+        beginRound(list);
+    }
+
+    // 한 회차 시작: 전체 문제 또는 틀린 문제만 받아서 처음부터 진행
+    function beginRound(list) {
+        questions = list;
+        curIdx = 0;
+        correctFirst = 0;
+        missed = [];
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        updateScore();
+        window.scrollTo(0, 0);
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (allQuestions.indexOf(q) + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            if (wrongCount === 0) { correctFirst++; updateScore(); }
+            showExplanation();
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) missed.push(q);
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 풀던 중에 누르면 한 번 물어봅니다. (묻지 않으려면 if 문 세 줄을 지우세요)
+    function goList() {
+        if (curIdx > 0 && !confirm('퀴즈를 그만하고 목록으로 갈까요?\n지금까지 푼 기록은 저장되지 않아요.')) return;
+        location.href = 'index.html';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    /* ---------- 점수와 다시 풀기 ---------- */
+    // 한 번에 맞힌 문제만 점수로 셉니다. (힌트를 본 뒤 맞히면 점수에 넣지 않아요)
+    function updateScore() {
+        document.getElementById('score-text').textContent = '한 번에 맞힌 문제 ' + correctFirst + '개';
+    }
+
+    function showResult() {
+        var total = questions.length;
+        var score = Math.round(correctFirst / total * 100);
+        var isRetry = total < allQuestions.length;
+
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        document.getElementById('result-title').textContent = isRetry ? '🔁 틀린 문제 복습을 마쳤습니다!' : '🎊 학습을 마쳤습니다!';
+        document.getElementById('result-score').textContent = score + '점';
+        document.getElementById('result-detail').textContent =
+            (isRetry ? '복습한 ' : '전체 ') + total + '문제 중 한 번에 맞힌 문제 ' + correctFirst + '개 (100점 만점)';
+
+        var msg;
+        if (score >= 90) msg = '진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        else if (score >= 70) msg = '잘하고 계세요! 틀린 문제만 한 번 더 풀면 더 단단해져요.';
+        else msg = '괜찮아요. 틀린 문제를 해설과 함께 다시 풀어 보면 금방 늘어요.';
+        document.getElementById('result-msg').textContent = msg;
+
+        var details = document.getElementById('missed-details');
+        var list = document.getElementById('missed-list');
+        list.innerHTML = '';
+        missed.forEach(function (m) {
+            var li = document.createElement('li');
+            li.value = allQuestions.indexOf(m) + 1;
+            li.textContent = m.q;
+            list.appendChild(li);
+        });
+        details.open = false;
+        details.style.display = missed.length ? 'block' : 'none';
+        document.getElementById('missed-summary').textContent = '이번에 틀린 문제 ' + missed.length + '개 보기';
+
+        var retryBtn = document.getElementById('retry-missed-btn');
+        retryBtn.textContent = '❌ 틀린 문제만 다시 풀기 (' + missed.length + '문제)';
+        retryBtn.style.display = missed.length ? 'block' : 'none';
+
+        window.scrollTo(0, 0);
+    }
+
+    function retryAll() { beginRound(allQuestions); }
+    function retryMissed() { if (missed.length) beginRound(missed.slice()); }
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* 눈이 편한 차분한 초록 계열 (index.html의 플래시카드 색과 맞춤) */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #2f7d5b 0%, #1b4332 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f0f7f2; color: #1b4332; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #cfe8d8; color: #1b4332; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #1f6b46; background: #e3f1e8; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #1f6b46; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #2e7d5b; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 10, title: "외국인 노동자 정책" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 하이네의 시 「노예선」에서 선박 관리인이 흑인 노예를 상품화하며 기대한 순이익률은? [교재 10장 10.1절]", "a": "반수만 살아남아도 챙길 수 있다고 주판을 튕긴 '800%'의 순이익률입니다."},
+    {"q": "★★★ 16세기부터 시작된 유럽-아프리카-아메리카 간 '삼각무역'의 노동력 착취 구조는? [교재 10장 10.1절]", "a": "유럽 공산품으로 아프리카 흑인 노예를 사서 아메리카 플랜테이션에 상품으로 팔고, 설탕을 유럽으로 싣고 오는 강제 무역이었습니다."},
+    {"q": "★★★ 19세기 미국 대륙횡단철도 등에 투입된 인도어 '날품팔이'에서 유래한 아시아계 채무 노동자는? [교재 10장 10.1절]", "a": "채무에 얽매여 이동과 노동의 자유를 박탈당했던 '쿨리(Coolie)'입니다."},
+    {"q": "★★☆ 노동 이동의 역사에서 '강제 이동'의 대표적인 역사적 사례 2가지는? [교재 10장 10.1절]", "a": "16~19세기 아메리카 대륙 노예무역과 제2차 세계대전기 일제에 의해 식민모국으로 끌려간 '강제동원 징용 노동자'입니다."},
+    {"q": "★★☆ 산업혁명과 인구 급증 이후 유럽에서 나타난 '자유 이동'의 특징은? [교재 10장 10.1절]", "a": "과잉 인구의 해외 이민을 적극 장려하는 동시에, 국내 필요에 따라 단기 계약 및 주기적·계절적 이주 노동자를 수급했습니다."},
+    {"q": "★★★ 국적국을 떠나 타국에서 임금을 목적으로 체류하며 피고용자로 노동을 제공하는 사람은? [워크북 10장]", "a": "'이주 노동자(Migrant Worker)'입니다."},
+    {"q": "★★☆ 국제법상 이주 노동자의 법적 지위가 20세기 전후로 겪은 근본적 전환은? [교재 10장 10.1절]", "a": "20세기 이전에는 국가 간 거래의 단순한 '객체(화물)'에 불과했으나, 20세기 이후 국제인권법에 따라 '독립된 권리의 주체'로 격상되었습니다."},
+    {"q": "★★★ 국제노동기구(ILO)의 창설 연도, 설립 조약 및 협약 적용 대상은? [교재 10장 10.1절]", "a": "1919년 제1차 세계대전 종전 후 '베르사유 조약 제13부'에 기초하여 창설되었으며, 대상은 내외국인을 불문한 '모든 노동자(all workers)'입니다."},
+    {"q": "★★☆ ILO 헌장 전문이 천명한 노동자의 보편적 기본 노동조건 기준은? [교재 10장 10.1절]", "a": "1일 8시간 또는 주 48시간 노동, 최저임금 보장, 아동노동 폐지, 내외국인 노동자에 대한 차별 없는 동등 대우입니다."},
+    {"q": "★★★ 1944년 ILO가 헌장 부속서로 채택하여 노동의 비상품성을 천명한 역사적 선언은? [워크북 10장]", "a": "'노동은 상품(재화)이 아니다(Labor is not a commodity)'를 선언한 「필라델피아 선언」입니다."},
+    {"q": "★★☆ ILO 필라델피아 선언이 천명한 4대 핵심 원칙은? [교재 10장 10.1절]", "a": "노동의 비상품성, 표현과 결사의 자유, 빈곤 퇴치(일부의 빈곤은 전체 번영의 위험), 노사정 삼자주의 협의입니다."},
+    {"q": "★★★ 1990년 채택된 UN '이주노동자권리협약'의 적용 범위상 가장 큰 특징은? [교재 10장 10.1절]", "a": "합법 체류자는 물론 미등록(불법체류) 이주노동자와 그 가족 모두에게 법적 지위와 상관없이 보편적 인권을 보장합니다."},
+    {"q": "★★☆ UN 이주노동자권리협약의 적용에서 제외되는 대표적인 대상은? [교재 10장 10.1절]", "a": "외교관, 국제기구 공무원, 정부 파견 공무원, 순수 유학생 및 연수생, 난민 및 무국적자 등입니다."},
+    {"q": "★★★ UN 이주노동자권리협약의 적용 우선순위 원칙은? [워크북 10장]", "a": "국내법이나 다른 국제 조약에 이주노동자에게 '더 유리한 권리와 자유'가 규정되어 있다면 그 유리한 규정을 우선 적용합니다."},
+    {"q": "★★★ 국제기구(ILO, UN)가 확립한 이주노동자에 대한 근본적인 철학적 관점은? [교재 10장 10.1절]", "a": "시장에서 거래되는 단순한 '노동력(재화)'이 아니라, 양도할 수 없는 천부인권을 지닌 존엄한 '인간이자 권리의 주체'라는 관점입니다."},
+    {"q": "★★★ 「외국인근로자의 고용 등에 관한 법률」상 '외국인근로자'의 법적 정의는? [교재 10장 10.2절]", "a": "대한민국 국적을 가지지 아니한 자로서 국내 사업장에서 임금을 목적으로 근로를 제공하고 있거나 제공하고자 하는 자입니다."},
+    {"q": "★★☆ 출입국관리법상 외국인 노동자의 3대 체류자격 구분은? [교재 10장 10.2절]", "a": "전문기술직 합법취업자, 산업기술연수생(과거 비자), 미등록 노동자(체류자격 상실자)입니다."},
+    {"q": "★★★ 한국 사회에서 1980년대 후반 외국인 노동자가 본격 유입된 결정적 계기 2가지는? [교재 10장 10.2절]", "a": "1987년 노동자 대투쟁으로 인한 국내 임금 상승과, 1988년 서울올림픽 전후 '주택 200만 호 건설 붐'에 따른 극심한 구인난입니다."},
+    {"q": "★★☆ 1990년대 초 한국 중소제조업에서 이주노동자가 집중 채용된 '3D 업종'이란? [교재 10장 10.2절]", "a": "내국인이 기피하던 힘들고(Difficult), 더럽고(Dirty), 위험한(Dangerous) 영세 제조업(섬유, 염색, 피혁, 금속 등)입니다."},
+    {"q": "★★★ 1991년 도입된 '산업연수생제도'가 낳은 결정적 구조적 모순은? [교재 10장 10.2절]", "a": "실질적으로 공장에서 고된 노동을 시키면서도 신분을 학생·연수생으로 묶어 노동법상 기본권(노동3권, 최저임금 등)을 배제한 편법 착취 제도였습니다."},
+    {"q": "★★☆ 1995년 명동성당 농성 이후 정부가 연수생 보호 지침을 통해 단계적으로 적용한 법률은? [교재 10장 10.2절]", "a": "산업재해보상보험, 국민건강보험, 최저임금법(1995년 7월부터), 근로기준법상 강제근로 및 폭행 금지 조항입니다."},
+    {"q": "★★★ 한국에서 외국인 인력 도입 제도가 '고용허가제'로 전면 일원화된 연도는? [교재 10장 10.2절]", "a": "산업연수제 폐지와 함께 2007년 1월 1일부로 전면 단일화되었습니다."},
+    {"q": "★★★ 내국인을 구하지 못한 중소기업이 합법적으로 비전문 외국인력을 고용하는 제도는? [기말 기출]", "a": "외국인근로자의 고용 등에 관한 법률에 근거한 '고용허가제'입니다."},
+    {"q": "★★★ 인력송출 양해각서(MOU) 체결국 출신에게 비전문취업(E-9) 비자를 발급하여 고용하는 제도는? [워크북 10장]", "a": "'일반고용허가제'입니다."},
+    {"q": "★★★ 중국 및 구소련 지역 외국국적 동포를 방문취업(H-2) 비자로 채용하는 제도는? [교재 10장 10.2절]", "a": "'특례고용허가제'입니다."},
+    {"q": "★★☆ 일반고용허가제(E-9)와 특례고용허가제(H-2)의 '사업장 변경'상 결정적 차이는? [교재 10장 10.2절]", "a": "E-9 외국인은 법정 사유 시에만 횟수가 엄격히 제한되지만, H-2 동포는 원칙적으로 자유롭게 사업장을 변경할 수 있습니다."},
+    {"q": "★★★ 외국인근로자 관련 정책을 총괄 심의·의결하는 국무총리실 소속 기구는? [기말 기출]", "a": "관계 부처 차관들로 구성된 정부 상설 기구인 '외국인력정책위원회'입니다."},
+    {"q": "★★☆ 사업주가 고용허가를 신청하기 전에 자국민 일자리 보호를 위해 반드시 거쳐야 하는 절차는? [교재 10장 10.2절]", "a": "고용센터를 통해 일정 기간 필수적으로 거쳐야 하는 '내국인 구인 노력'입니다."},
+    {"q": "★★★ 일반고용허가제(E-9) 외국인 노동자의 법정 '사업장 변경 허용 횟수'는? [교재 10장 10.2절]", "a": "정당한 사유가 입증될 때 최초 3년간 3회, 재고용 1년 10개월간 2회로 제한됩니다."},
+    {"q": "★★☆ 외국인 노동자의 사업장 변경이 허용되는 정당한 법정 사유는? [교재 10장 10.2절]", "a": "사용자의 계약 해지 및 갱신 거절, 사업장의 휴·폐업, 사업주의 폭행, 상습 임금체불, 기준 미달 기숙사 제공 등 사업주 귀책사유입니다."},
+    {"q": "★★☆ 초국적 독점자본의 수직계열화가 국내 이주노동자 고용을 강제하는 메커니즘은? [교재 10장 10.2절]", "a": "글로벌 독점자본의 이윤율 압박이 하청 피라미드를 타고 영세업체로 전가되어, 납품단가를 맞추기 위해 초저임금 이주노동자를 고용하게 만듭니다."},
+    {"q": "★★☆ 자본주의 축적이 노동-자본 간의 모순을 은폐하기 위해 조장하는 분할 지배 구도는? [교재 10장 10.2절]", "a": "국내 노동자와 이주 노동자 간의 밥그릇 싸움으로 치환하여, 노동자끼리 서로 적대하고 경쟁하게 만드는 분할 구도입니다."},
+    {"q": "★★☆ 국내 외국인 취업자가 가장 압도적으로 많이 종사하고 있는 산업 분야는? [교재 10장 10.2절]", "a": "전체 외국인 취업자의 40~50% 이상이 집중되어 있는 '제조업'입니다."},
+    {"q": "★★☆ 국내 외국인 노동자의 월평균 총소득이 가장 많이 분포하는 구간은? [교재 10장 10.2절]", "a": "장시간 잔업과 특근을 포함하여 30% 이상이 몰려 있는 '월 200만~300만 원 미만' 구간입니다."},
+    {"q": "★★☆ 고용노동부 지침상 사업주가 징수할 수 있는 숙식비 공제 상한선은? [교재 10장 10.2절]", "a": "식사와 숙소 모두 제공 시 통상임금의 최대 20%, 숙소만 제공 시 최대 15%입니다."},
+    {"q": "★★☆ 2020년 12월 영하 18도 한파에 캄보디아 노동자 누온 속행 씨가 숨지며 폭로된 문제는? [교재 10장 10.2절]", "a": "농어촌 이주노동자의 대다수를 난방도 안 되는 비닐하우스 등 열악한 불법 가설건축물에 방치해 온 '주거권 침해'입니다."},
+    {"q": "★★☆ 전체 산재보험 가입자 대비 이주노동자의 '산업재해율' 격차는? [교재 10장 10.2절]", "a": "전체 평균 재해율(0.49)보다 훨씬 높은 '0.87' 수준으로, 위험의 외주화로 인해 산재 위험에 훨씬 심각하게 노출되어 있습니다."},
+    {"q": "★★☆ 국내 체류 '미등록 이주노동자 자녀'가 겪는 가장 가혹한 인권 위협은? [교재 10장 10.2절]", "a": "건강보험 미적용과 체류 신분 노출에 따른 단속·추방 공포로 아파도 병원에 가지 못하는 '의료 사각지대'입니다."},
+    {"q": "★★☆ 여성 이주노동자가 성희롱·성폭력 피해를 겪고도 침묵할 수밖에 없는 구조적 원인은? [교재 10장 10.2절]", "a": "가해자나 사업주가 체류 신분의 취약성을 악용하여 불법체류 신고 협박 및 비자 연장 취소로 위협하기 때문입니다."},
+    {"q": "★★★ 1994~1995년 명동성당 농성을 촉발하며 이주노동자 운동의 도화선이 된 사건은? [교재 10장 10.3절]", "a": "프레스 기계에 손가락 세 개를 잃고도 보상 없이 쫓겨난 네팔 소년 만조(먼주) 타파와 네팔 노동자들의 결사 농성입니다."},
+    {"q": "★★☆ 1995년 명동성당 농성단이 쟁취해 낸 핵심 정부 합의 사항은? [교재 10장 10.3절]", "a": "압류된 여권 반환, 시간외근무 강요 금지, 산재 치료 및 보상, 연수수당 직접 지급 등 9개 기본 인권 조항입니다."},
+    {"q": "★★★ 산업연수제 폐지와 고용허가제 쟁취 투쟁을 이끈 역사적인 연대 조직은? [교재 10장 10.3절]", "a": "1995년 결성된 시민·종교·인권 단체의 연대체인 '외국인(이주)노동자대책협의회(외노협)'입니다."},
+    {"q": "★★☆ 2003~2004년 정부의 강제추방에 맞서 전개된 명동성당 농성 투쟁 기간은? [교재 10장 10.3절]", "a": "노동비자 쟁취와 단속 중단을 요구하며 1년이 넘게 버텨낸 '380일간'의 농성입니다."},
+    {"q": "★★★ 2005년 4월 24일 출범한 국내 최초의 이주노동자 당사자 자주 노동조합은? [교재 10장 10.3절]", "a": "'서울경기인천 이주노동자 노동조합(이주노조, MTU)'입니다."},
+    {"q": "★★★ 2015년 대법원이 10년 만에 확정한 '이주노조 합법화 판결'의 헌법적 의의는? [교재 10장 10.3절]", "a": "출입국관리법상 미등록(불법체류) 외국인이라 하더라도 노동조합법상 근로자로서 '노동3권(단결권)'을 당연히 누린다는 판결입니다."},
+    {"q": "★★☆ 박채란의 저서 『국경 없는 마을』(안산 원곡동)이 던지는 시선의 전환은? [교재 10장 10.3절]", "a": "외국인 노동자라는 집단적 편견을 벗어나, 각자의 이름과 삶의 서사를 지닌 '동등한 개개의 인간'으로 만나야 한다는 점입니다."},
+    {"q": "★★★ 상거소를 인접국에 두고 매일 또는 적어도 매주 한 번은 귀가하는 국경 이동 노동자는? [기말 기출]", "a": "'월경 노동자(Frontier worker)'입니다."},
+    {"q": "★★★ 국제이주노동자와 국내 이동 노동자의 법적 구분 기준은? [기말 기출]", "a": "국내 도시 간 이동과 달리, '국민국가의 국경선을 넘어' 타국에서 노동을 제공하는가 여부입니다."},
+    {"q": "★★☆ 2025년 출제 키워드인 '차별적 배제모델'이 한국 외국인 노동자 정책에 작동하는 양태는? [2025 출제]", "a": "필요한 노동력만 단기적으로 쓰고, 가족 동반이나 영주 정착, 온전한 시민권은 원천 차단하는 도구적 배제입니다."},
+    {"q": "★★★ 10강 외국인 노동자 정책에서 사회복지사가 견지해야 할 궁극적 연대의 방향은? [교재 10장 10.3절]", "a": "내·외국인을 가르는 자본의 분할지배에 맞서, '노동력 이전에 사람'이라는 보편적 인권과 존엄의 기치 아래 세계 노동자로 연대하는 것입니다."}
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '장 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '장 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,120})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

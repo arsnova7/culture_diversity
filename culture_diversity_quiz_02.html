@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+    .header .score-text { margin-top: 6px; color: #166534; font-size: 1rem; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+    .result-score { margin: 6px 0 4px; font-size: 3.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .result-detail { margin: 0 0 10px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    #result-msg { margin: 0 0 18px; line-height: 1.6; word-break: keep-all; color: #14213d; font-weight: 600; }
+    .missed { text-align: left; margin: 0 0 18px; padding: 10px 16px; border: 1px solid #e0e7f1; border-radius: 10px; }
+    .missed summary { cursor: pointer; font-weight: 700; color: #14213d; padding: 4px 0; }
+    .missed ol { margin: 10px 0 4px; padding-left: 26px; font-size: 0.95rem; line-height: 1.55; word-break: keep-all; color: #2f3640; }
+    .missed li { margin-bottom: 8px; }
+
+    /* 문제 화면 아래의 목록으로 돌아가기 버튼 */
+    .list-btn { width: 100%; padding: 14px; margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: white; color: #14213d; font-family: inherit; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .list-btn:hover { background: #f3f6fa; }
+    .list-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+            <p id="score-text" class="score-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+
+        <button class="list-btn" type="button" onclick="goList()">🏠 목록으로 돌아가기</button>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2 id="result-title">🎊 학습을 마쳤습니다!</h2>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-detail" class="result-detail"></p>
+        <p id="result-msg"></p>
+        <details id="missed-details" class="missed">
+            <summary id="missed-summary"></summary>
+            <ol id="missed-list"></ol>
+        </details>
+        <button id="retry-missed-btn" class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="retryMissed()"></button>
+        <button class="result-btn" type="button" onclick="retryAll()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 2, title: "문화다양성의 사회와 사회복지 관점" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "강의요약",
+        "q": "스토아학파의 관점에서 세계시민에 대한 설명으로 옳은 것은? [강의요약]",
+        "o": ["세계시민은 국가에 얽매이지 않고 보편적 인류애를 지향한다.", "세계시민은 일국가에 소속되어 법적 권리와 의무를 다한다.", "세계시민은 경제적 선진국 국민으로서의 특권을 누린다.", "세계시민은 자민족의 문화적 우월성을 전파하는 주체이다."],
+        "a": 0,
+        "h": "스토아학파가 강조한 지리적·혈통적 경계를 초월한 인류 보편의 도덕 공동체를 떠올려 보세요.",
+        "e": "스토아학파는 국한국가의 지리적 경계를 넘어 이성을 가진 모든 인간이 하나의 보편적 인류 공동체에 속한다는 세계시민사상을 주장했습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "칸트의 '영구평화론'에서 환대의 권리에 대한 설명으로 옳은 것은? [강의요약]",
+        "o": ["외국인이 영구적으로 정착하여 시민권을 요구할 수 있는 권리이다.", "이방인이 다른 나라 땅에 도착했을 때 적으로 취급받지 않을 권리이다.", "외국인이 자국의 법률을 현지 국가에 적용하도록 요구할 권리이다.", "외국인 노동자에게 무조건적인 참정권을 부여해야 한다는 권리이다."],
+        "a": 1,
+        "h": "지구 표면을 인류가 공유하므로 낯선 땅에 방문했을 때 적대당하지 않을 권리를 의미합니다.",
+        "e": "칸트의 환대의 권리는 지구 표면을 공동으로 소유한 인간이 낯선 땅에 도착했을 때 적대시되지 않고 평화롭게 체류할 수 있는 권리를 뜻합니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "헌팅턴의 '문명의 충돌'에 대한 비판으로 가장 적절한 것은? [강의요약]",
+        "o": ["문명 간의 갈등을 경제적 요인으로만 축소하여 설명했다.", "서구 문명의 우월성을 전제하고 비서구 문명을 적대시하는 이분법적 논리이다.", "문명 간의 평화적 융합 가능성을 과도하게 낙관했다.", "국한국가의 군사적 역할을 완전히 무시했다."],
+        "a": 1,
+        "h": "서구 대 이슬람/유교 문명의 대립 구도로 환원시켜 적대감을 조장했다는 비판을 생각하세요.",
+        "e": "헌팅턴의 이론은 냉전 종식 후 갈등의 원인을 문명으로 환원시키면서 서구 중심주의적 편견과 문명 간의 적대적 충돌을 기정사실화했다는 강한 비판을 받았습니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "동화주의 모델의 대표적인 은유(비유)는? [강의요약]",
+        "o": ["샐러드 볼(Salad Bowl)", "모자이크(Mosaic)", "용광로(Melting Pot)", "오케스트라(Orchestra)"],
+        "a": 2,
+        "h": "다양한 금속을 한곳에 넣고 녹여 하나의 단일한 쇳물로 만들어 버리는 은유입니다.",
+        "e": "동화주의는 소수 문화를 하나의 단일한 주류 문화로 녹여 흡수하려는 관점으로, 흔히 '용광로(Melting Pot)'에 비유됩니다. 샐러드 볼과 모자이크는 다문화주의의 비유입니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "에드워드 사이드의 '오리엔탈리즘'의 핵심 내용으로 옳은 것은? [강의요약]",
+        "o": ["동양의 신비롭고 우월한 문화를 서양이 계승해야 한다는 이론이다.", "서양이 동양을 지배하고 통제하기 위해 조작해 낸 왜곡된 담론과 편견이다.", "동양과 서양이 상호 대등하게 교류하며 형성한 융합 문화이다.", "오리엔트 지역의 고대 문명을 객관적으로 복원하려는 학문이다."],
+        "a": 1,
+        "h": "서양이 자신들의 우월성을 확립하기 위해 동양을 비합리적이고 야만적인 타자로 구성한 방식을 떠올려 보세요.",
+        "e": "사이드의 오리엔탈리즘은 서양이 동양을 타자화하고 지배를 정당화하기 위해 만들어 낸 왜곡된 이미지와 권력적 담론 체계를 비판한 개념입니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "다문화주의 모델의 핵심 특징으로 가장 적절한 것은? [강의요약]",
+        "o": ["소수자에게 주류 문화로의 일방적인 언어·문화 적응을 강제한다.", "소수 집단의 고유한 문화적 차이를 인정하고 공존을 지향한다.", "이주민의 정주를 차단하고 한시적 노동력으로만 활용한다.", "국가의 개입을 전면 배제하고 완전한 시장 방임을 추구한다."],
+        "a": 1,
+        "h": "샐러드 볼처럼 각각의 고유한 맛과 형태를 유지하면서 조화를 이루는 상태를 생각하세요.",
+        "e": "다문화주의는 문화적 다양성을 긍정하고 소수 집단의 고유한 차이를 인정하며 사회적 공존과 평등한 참여를 보장합니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "후설의 현상학에서 선입견이나 판단을 일시적으로 중지하는 태도를 일컫는 개념은? [강의요약]",
+        "o": ["에포케(Epoche)", "아파테이아(Apatheia)", "아타락시아(Ataraxia)", "카타르시스(Catharsis)"],
+        "a": 0,
+        "h": "'판단 중지' 또는 괄호 치기를 뜻하는 그리스어 철학 용어입니다.",
+        "e": "에포케(Epoche)는 대상을 본질 그대로 바라보기 위해 기존의 선입견, 편견, 당연시하던 상식을 괄호 안에 넣고 판단을 유보·중지하는 현상학적 방법론입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "현상학적 사회복지 실천에서 문화다양성을 대하는 태도로 가장 옳은 것은? [강의요약]",
+        "o": ["사회복지사의 문화적 잣대로 클라이언트의 문화를 평가하고 교정한다.", "자신의 문화적 선입견을 괄호 치고(에포케) 클라이언트의 맥락을 있는 그대로 이해한다.", "주류 사회의 규범에 빨리 적응하도록 엄격히 훈련시킨다.", "클라이언트의 고유 문화를 열등한 단계로 규정하고 계몽한다."],
+        "a": 1,
+        "h": "에포케를 통해 편견을 멈추고 당사자의 삶의 맥락에 귀 기울이는 자세를 고르세요.",
+        "e": "현상학적 관점의 사회복지사는 자신의 문화적 편견과 상식을 에포케(판단 중지)하고, 클라이언트가 경험하는 삶의 세계와 맥락을 주체적으로 이해하고자 합니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "워크북",
+        "q": "스토아학파의 세계시민 사상에 대한 설명으로 옳지 않은 것은? [워크북 2장]",
+        "o": ["모든 인간은 이성을 공유하는 평등한 존재라고 보았다.", "특정 폴리스(도시국가)의 경계를 넘어 보편적 인류애를 강조했다.", "노예와 여성은 세계시민의 범주에서 완전히 제외되어야 한다고 보았다.", "우주적 자연법에 따르는 도덕적 삶을 이상으로 삼았다."],
+        "a": 2,
+        "h": "스토아학파는 신분이나 성별에 구애받지 않고 모든 인간이 이성을 지닌 동등한 존재라고 파악했습니다.",
+        "e": "스토아학파는 노예 출신 철학자(에픽테토스)나 황제(마르쿠스 아우렐리우스) 모두 동일한 이성을 가진 세계시민으로 보며 신분과 성별을 넘어선 평등을 지향했습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "칸트가 영구평화를 달성하기 위해 제시한 세 가지 확정조항에 포함되지 않는 것은? [워크북 2장]",
+        "o": ["모든 국가의 시민적 정치체제는 공화정이어야 한다.", "국제법은 자유로운 국가들의 연방체제에 기초해야 한다.", "세계시민법은 보편적 환대의 조건들에 제한되어야 한다.", "단일한 세계정부가 전 세계 모든 민족을 중앙집권적으로 통치해야 한다."],
+        "a": 3,
+        "h": "칸트는 폭정으로 흐를 수 있는 단일 세계정부 대신 자유로운 국가들의 평화연방을 제안했습니다.",
+        "e": "칸트의 영구평화론 확정조항은 공화정 체제, 자유로운 국가 연방, 보편적 환대권입니다. 단일 세계 독재 정부의 수립은 거부하였습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "새뮤얼 헌팅턴의 '문명의 충돌'론에서 미래 세계 갈등의 핵심 축으로 제시된 것은? [워크북 2장]",
+        "o": ["이데올로기와 경제적 이해관계", "문화와 종교로 구분되는 문명 간의 균열", "사회주의와 자본주의 간의 체제 경쟁", "선진국과 후진국 간의 식량 자원 쟁탈전"],
+        "a": 1,
+        "h": "냉전 종식 이후 이념 대신 부각된 문화적·종교적 정체성의 충돌을 지목했습니다.",
+        "e": "헌팅턴은 탈냉전 시대의 주된 갈등 원인이 정치 이념이나 경제가 아니라 문화적·종교적 차이에 기반한 '문명의 충돌'이라고 주장했습니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "동화주의(Assimilationism)의 근본적인 문제점으로 가장 적절한 것은? [워크북 2장]",
+        "o": ["소수 집단의 문화를 주류 문화보다 우월하게 대우한다.", "소수자 집단에게 자신의 정체성을 버리고 지배 문화에 순응할 것을 강요한다.", "사회 구성원 간의 문화적 차이를 무제한적으로 허용하여 혼란을 초래한다.", "이주민의 국내 유입과 취업을 원천적으로 봉쇄한다."],
+        "a": 1,
+        "h": "주류 문화만을 정상적인 표준으로 상정하고 소수자의 삶의 양식을 억압하는 측면을 고려하세요.",
+        "e": "동화주의는 주류 문화를 절대적 표준으로 삼아 소수 집단에게 고유한 정체성과 언어를 포기하고 일방적으로 흡수될 것을 강요하는 폭력성을 지닙니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "에드워드 사이드가 지적한 '오리엔탈리즘'의 형성 기제로 가장 적절한 것은? [워크북 2장]",
+        "o": ["동양과 서양의 순수한 학술적·예술적 대화", "서양의 합리성·우월성을 강조하기 위해 동양을 비합리적·열등한 타자로 재현한 권력적 구성", "동양 국가들이 서구 사회를 지배하기 위해 유포한 문화 전략", "고대 실크로드를 통한 물적·인적 자원의 평등한 교역"],
+        "a": 1,
+        "h": "식민 지배를 정당화하기 위해 지식과 권력이 결탁하여 만든 왜곡된 동양관입니다.",
+        "e": "오리엔탈리즘은 서구가 제국주의적 지배를 정당화하기 위해 동양을 야만적이고 비합리적인 타자로 규정하고 자신들을 우월한 문명으로 설정한 담론입니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "워크북",
+        "q": "찰스 테일러(C. Taylor)가 주창한 다문화주의의 핵심 철학은? [워크북 2장]",
+        "o": ["동화의 정치", "인정의 정치(Politics of Recognition)", "배제의 정치", "효율의 정치"],
+        "a": 1,
+        "h": "차이를 무시하는 획일적 평등이 아니라 각 집단의 고유한 정체성을 사회적으로 승인하는 정치입니다.",
+        "e": "찰스 테일러는 개인과 소수 집단의 자존감과 정체성이 타인과 사회의 '인정'을 통해 형성되므로 고유한 문화적 차이를 인정해야 한다는 '인정의 정치'를 강조했습니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "워크북",
+        "q": "현상학에서 '생활세계(Lebenswelt)'의 개념으로 가장 옳은 것은? [워크북 2장]",
+        "o": ["과학적 공식과 수치로만 측정되는 추상적 공간", "인간이 구체적인 일상 속에서 직접 경험하고 의미를 부여하는 직접적 삶의 터전", "국가 권력이 법률로 통제하고 감시하는 공적 제도 영역", "가상현실 기술을 통해 구현된 디지털 네트워크 공간"],
+        "a": 1,
+        "h": "추상적 이론 이전의 일상적 삶의 구체적 체험 세계를 뜻합니다.",
+        "e": "후설의 생활세계는 과학적 추상화 이전의 세계로서, 인간이 일상 속에서 직접 경험하고 살아가는 구체적인 의미의 지평입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "워크북",
+        "q": "사회복지사가 클라이언트를 만날 때 '판단 중지(에포케)'를 적용하는 궁극적인 목적은? [워크북 2장]",
+        "o": ["클라이언트의 문제 해결을 무기한 연기하기 위해", "사회복지사 자신의 편견과 선입견을 멈추고 클라이언트의 고유한 삶의 경험을 온전히 이해하기 위해", "전문가로서의 권위와 지시적 태도를 극대화하기 위해", "국가의 행정 지침을 맹목적으로 집행하기 위해"],
+        "a": 1,
+        "h": "자신의 편견을 괄호에 넣음으로써 당사자의 진정한 목소리를 듣는 것입니다.",
+        "e": "에포케의 목적은 전문가 자신의 문화적 편견이나 상식을 멈추고(괄호 치고), 클라이언트가 자신의 삶을 어떻게 경험하고 의미화하는지 온전히 포착하기 위함입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "교재",
+        "q": "고대 그리스 아테네의 민주주의에서 인정된 시민의 한계로 옳은 것은? [교재 2장 2.1절]",
+        "o": ["모든 거주 외국인에게 전면적인 참정권이 부여되었다.", "여성, 노예, 외국인은 시민권에서 철저히 배제되었다.", "부유한 귀족이라도 군역을 이행하지 않으면 추방되었다.", "지구촌 전체를 하나의 민주적 폴리스로 포괄하였다."],
+        "a": 1,
+        "h": "직접민주주의를 자랑했던 폴리스였으나 성인 자유민 남성에게만 참정권이 국한되었습니다.",
+        "e": "고대 아테네 민주주의는 남성 자유민만의 제한적 시민권이었으며, 여성, 노예, 체류 외국인(메토이코이)은 배제된 불완전한 시민권이었습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "스토아학파의 철학자 히에로클레스(Hierocles)가 제시한 '동심원 모델'의 궁극적 지향점은? [교재 2장 2.1절]",
+        "o": ["가장 안쪽의 자아만을 절대화하고 외부와의 관계를 단절한다.", "자아에서 시작하여 가족, 이웃, 국가를 거쳐 가장 바깥의 인류 전체로 관심과 사랑을 확장한다.", "국한국가의 경계를 절대적인 방벽으로 삼아 외국인을 차단한다.", "동심원의 모든 원을 파괴하고 국가만을 절대적 단위로 남긴다."],
+        "a": 1,
+        "h": "나 중심에서 인류 전체로 동심원을 점차 끌어당겨 일치시키는 과정을 연상하세요.",
+        "e": "히에로클레스는 자아에서 출발한 관심의 원을 가족, 친척, 이웃, 동포를 넘어 가장 바깥쪽의 '전 인류'로까지 확장하여 포괄해야 한다고 보았습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "칸트의 영구평화론에서 '환대의 권리(Right to Hospitality)'가 국가의 무제한적 문호 개방과 구별되는 점은? [교재 2장 2.1절]",
+        "o": ["환대의 권리는 영구적인 정착권(Right of Residence)이 아니라 일시적인 방문권(Right of Visit)이다.", "환대의 권리는 외국인에게 국가 원수급의 특권을 보장하는 것이다.", "환대의 권리는 상호 무역 협정을 체결한 국가 간에만 적용된다.", "환대의 권리는 불법 체류자에 대한 즉각적인 무기한 구금을 허용한다."],
+        "a": 0,
+        "h": "칸트는 영구적인 거주 권리와 낯선 땅에 도착해 적대당하지 않을 방문 권리를 명확히 구분했습니다.",
+        "e": "칸트의 환대의 권리는 영구적으로 정착하여 살 권리(Besuchsrecht가 아닌 Gastrecht/거주권)가 아니라, 낯선 나라에 도착했을 때 적으로 대우받지 않고 교류할 수 있는 일시적 방문권에 해당합니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "프랑스 대혁명의 '인간과 시민의 권리선언(1789)'이 지닌 내적 모순과 한계는? [교재 2장 2.1절]",
+        "o": ["자연인으로서의 '인간(Homme)'의 권리가 개별 국가의 '시민(Citoyen)'의 자격에 종속되었다.", "국가의 주권을 부인하고 완전한 무정부주의를 선언했다.", "인간의 자유와 평등을 전 세계 모든 식민지 주민에게 무조건적으로 적용했다.", "국한국가의 경계를 해체하여 여권 제도를 폐지했다."],
+        "a": 0,
+        "h": "보편적 인간의 권리를 선언했으나 실제로는 프랑스 국민(시민) 자격을 지닌 사람에게만 보장되었습니다.",
+        "e": "인간과 시민의 권리선언은 보편적 인간의 권리를 표방했으나, 실제로는 특정 국민국가의 '시민' 자격을 가진 사람에게만 권리가 부여되어 무국적자나 외국인을 배제하는 모순을 낳았습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "한나 아렌트(H. Arendt)가 지적한 '권리를 가질 권리(The right to have rights)'의 의미로 가장 적절한 것은? [교재 2장 2.1절]",
+        "o": ["재산을 소유한 사람만이 정치적 투표권을 누릴 수 있다는 원칙", "정치적 공동체(국가)의 성원권을 박탈당한 난민과 무국적자는 모든 인권을 상실한다는 현실에 대한 비판", "인간은 태어나면서부터 어떠한 정치 공동체 없이도 모든 실질적 권리를 온전히 누린다는 주장", "국가가 시민의 기본권을 영구히 정지할 수 있는 비상대권"],
+        "a": 1,
+        "h": "국적을 잃어버린 난민이 왜 아무런 권리도 주장하지 못하는 벌거벗은 생명이 되는지 고발한 말입니다.",
+        "e": "아렌트는 어떤 개별적 권리를 누리기에 앞서 인간이 자신의 의견을 표명하고 행동할 수 있는 '정치적 공동체의 구성원이 될 권리(권리를 가질 권리)'가 박탈될 때 모든 인권이 무너진다고 보았습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "헌팅턴이 '문명의 충돌'에서 서구 문명에 맞서는 가장 강력한 도전 세력으로 지목한 두 문명은? [교재 2장 2.2절]",
+        "o": ["라틴아메리카 문명과 아프리카 문명", "이슬람 문명과 유교(중국) 문명", "슬라브 정교 문명과 힌두 문명", "일본 문명과 서구 문명"],
+        "a": 1,
+        "h": "인구 증가와 근본주의를 앞세운 문명과 급속한 경제 성장을 이룬 동아시아의 핵심 문명입니다.",
+        "e": "헌팅턴은 서구의 패권에 도전하는 주된 세력으로 이슬람 문명(인구학적 팽창)과 유교 문명(경제적 부상)의 연계를 경고했습니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "동화주의(Assimilation) 정책이 이주민에게 초래하는 심리적·사회적 결과로 옳지 않은 것은? [교재 2장 2.2절]",
+        "o": ["자신의 모국어와 고유 문화를 열등한 것으로 여기는 자기비하", "주류 사회 구성원들과 완전히 대등한 자존감과 문화적 긍지 형성", "주류 문화에도 완전히 속하지 못하고 모국 문화도 잃어버리는 주변인화", "세대 간(부모와 자녀 간) 문화적 단절과 가정 내 갈등 심화"],
+        "a": 1,
+        "h": "소수자 문화를 지우려 할 때 자존감이 높아질지, 아니면 상실감과 수치심을 겪을지 생각해 보세요.",
+        "e": "동화주의는 소수자에게 자기 정체성에 대한 수치심, 문화 상실, 주변인화, 부모-자녀 간 단절을 야기하며 진정한 자존감 형성을 가로막습니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "미국 역사에서 이민자들을 주류 앵글로색슨 개신교 문화에 흡수시키고자 했던 대표적인 동화주의적 접근은? [교재 2장 2.2절]",
+        "o": ["앵글로 일치주의(Anglo-Conformity)", "문화 다원주의(Cultural Pluralism)", "샐러드 볼 정책(Salad Bowl Policy)", "모자이크주의(Mosaicism)"],
+        "a": 0,
+        "h": "영국계 백인 개신교도(WASP)의 기준에 모든 이민자가 무조건 맞추도록 한 노선입니다.",
+        "e": "미국의 초기 이민 정책을 지배한 앵글로 일치주의(Anglo-conformity)는 모든 이민자가 영국계 백인의 가치관과 언어, 문화에 전적으로 순응해야 한다고 보았습니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "에드워드 사이드가 1978년 저서 '오리엔탈리즘'에서 밝힌 동양(Orient)의 성격은? [교재 2장 2.3절]",
+        "o": ["지리적으로 엄밀하게 고정된 자연적 실체이다.", "서구의 필요와 지배 욕망에 따라 상상되고 인위적으로 구축된 텍스트이자 담론이다.", "고대부터 서양보다 도덕적으로 우월했던 절대 문명이다.", "자본주의 시장 경제를 자발적으로 완성한 합리적 사회이다."],
+        "a": 1,
+        "h": "동양이 실제로 존재하는 그대로가 아니라, 서양의 시선에 의해 타자화되어 만들어진 것임을 뜻합니다.",
+        "e": "사이드는 동양이 자연적인 지리적 실체가 아니라, 서양이 자신들의 정체성과 우월성을 확립하기 위해 상상하고 권력적으로 발명해 낸 문화적 구성물이라고 밝혔습니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "오리엔탈리즘적 사고방식이 동양을 묘사할 때 흔히 사용하는 이분법적 도식으로 옳은 것은? [교재 2장 2.3절]",
+        "o": ["서양: 감성적·수동적 / 동양: 이성적·능동적", "서양: 합리적·발전적 / 동양: 비합리적·정체적", "서양: 야만적·신비적 / 동양: 문명적·과학적", "서양: 정적인 사회 / 동양: 역동적인 사회"],
+        "a": 1,
+        "h": "서양은 스스로를 문명과 진보의 주체로, 동양을 나태하고 정체된 대상으로 왜곡했습니다.",
+        "e": "오리엔탈리즘은 서양을 '합리적, 진보적, 남성적, 성숙함'으로 상정하고, 동양을 '비합리적, 정체적, 여성적, 미성숙함'으로 대비시키는 이분법적 왜곡을 일삼았습니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "오리엔탈리즘 담론이 궁극적으로 복무했던 정치적 목적은? [교재 2장 2.3절]",
+        "o": ["서구 제국주의의 동양 침략과 식민 지배의 정당화", "동양의 종교 사상을 서구에 널리 보급하려는 포교 활동", "아시아 국가들의 자주적 근대화 지원", "동서양 간의 군비 축소와 평화 조약 체결"],
+        "a": 0,
+        "h": "'우리가 미개한 동양을 문명화시켜 준다'는 식민 지배의 명분을 확립하려 했습니다.",
+        "e": "오리엔탈리즘은 서양의 물질적·군사적 지배와 결탁하여, 동양을 스스로 통치할 수 없는 무능한 존재로 규정함으로써 식민 지배를 정당화했습니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "다문화주의(Multiculturalism)의 유형 중 자유주의적 다문화주의의 특징은? [교재 2장 2.3절]",
+        "o": ["소수 집단의 집단적 자치권과 권력 재분배를 전면 수용한다.", "개인의 자유와 기본권을 해치지 않는 범위 내에서 사적 영역의 문화적 차이를 관용한다.", "모든 문화를 완전히 융합하여 새로운 단일 문화를 창출한다.", "주류 문화 집단에 대한 역차별을 제도화한다."],
+        "a": 1,
+        "h": "개인주의적 자유주의의 틀 안에서 문화적 다양성을 용인하는 점진적 모델입니다.",
+        "e": "자유주의적 다문화주의는 개인의 권리와 헌법적 질서를 우선하며, 공적 통일을 저해하지 않는 사적 영역에서 소수 문화의 관용과 존중을 허용합니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "급진적(비판적) 다문화주의가 기존의 온건한 다문화주의를 비판하며 강조하는 점은? [교재 2장 2.3절]",
+        "o": ["음식이나 축제 등 피상적인 문화 체험에만 안주할 것이 아니라, 사회적 권력과 자원의 불평등 구조를 해체해야 한다.", "모든 이주민을 본국으로 송환해야 한다.", "지배 문화 집단의 전통적 권위를 더욱 강화해야 한다.", "경제적 논리에 따라 이민자 선별 기준을 강화해야 한다."],
+        "a": 0,
+        "h": "단순한 볼거리나 축제로서의 다문화(식탁 다문화주의)를 넘어 권력 재분배를 요구합니다.",
+        "e": "비판적 다문화주의는 요리나 춤 같은 피상적 문화 향유에 그치는 기존 다문화주의를 비판하며, 인종주의와 계급 불평등을 낳는 구조적 권력 관계의 변혁을 주장합니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "후설(E. Husserl)의 현상학에서 '지향성(Intentionality)'의 개념은? [교재 2장 2.4절]",
+        "o": ["의식이 아무런 대상 없이 스스로 닫혀 있는 상태", "의식은 언제나 무엇인가를 향하고 있다는 '무엇에 대한 의식'이라는 성질", "자신의 이익만을 극대화하려는 이기적 동기", "외부 사물이 인간의 의식과 무관하게 독립적으로 존재하는 상태"],
+        "a": 1,
+        "h": "의식은 백지나 빈 그릇이 아니라 언제나 특정한 대상을 겨냥하고 의미를 구성합니다.",
+        "e": "지향성은 인간의 의식이 언제나 대상과의 관계 속에서 '무엇인가를 의식함(consciousness of something)'을 뜻하며, 대상을 향해 의미를 부여하는 작용입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "교재",
+        "q": "현상학에서 '자연적 태도(Natural Attitude)'에 대한 설명으로 옳은 것은? [교재 2장 2.4절]",
+        "o": ["사물의 본질을 파악하기 위해 철학적으로 깊이 성찰하는 태도", "일상생활에서 자신이 속한 사회의 상식, 편견, 관습을 아무런 의심 없이 당연한 것으로 받아들이는 무비판적 태도", "자연환경을 보호하고 생태계를 보존하려는 친환경적 태도", "모든 사물을 수량화하여 과학적으로 엄밀하게 검증하는 태도"],
+        "a": 1,
+        "h": "'원래 그런 거지', '당연히 그래야지' 하며 무의식적으로 전제하는 일상적 태도를 뜻합니다.",
+        "e": "자연적 태도는 일상인들이 자신이 속한 문화와 사회적 상식을 전혀 의심하지 않고 자명한 진리로 전제한 채 살아가는 무반성적 태도입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "교재",
+        "q": "현상학적 사회복지 접근에서 사회복지사가 지양해야 할 '자연적 태도'의 예시는? [교재 2장 2.4절]",
+        "o": ["'한국 며느리라면 당연히 김치를 담그고 시부모를 공양해야 한다'는 통념을 그대로 적용하는 것", "클라이언트의 모국 문화와 역사적 배경을 깊이 공부하는 것", "이주민이 겪는 차별의 사회적 원인을 분석하는 것", "자신의 언어적 한계를 인정하고 통역 서비스를 연계하는 것"],
+        "a": 0,
+        "h": "가부장적 한국 문화의 기준을 절대화하여 이주여성에게 강요하는 편견을 찾아보세요.",
+        "e": "한국 주류 사회의 관습과 성역할 통념을 당연시하며 이주여성에게 일방적 순응을 요구하는 것은 무비판적인 '자연적 태도'의 전형입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "교재",
+        "q": "에포케(Epoche, 판단 중지)를 거쳐 도달하게 되는 '현상학적 환원'의 의미는? [교재 2장 2.4절]",
+        "o": ["사물을 원자 단위로 분해하는 물리적 환원", "선입견과 편견을 걷어내고 대상이 의식에 직접 드러나는 순수한 본질을 마주하는 것", "모든 인간관계를 경제적 비용과 편익으로 환산하는 것", "문화를 고대 원시 상태로 되돌리는 것"],
+        "a": 1,
+        "h": "왜곡된 편견의 안경을 벗고 사태 자체의 본질로 돌아가는 인식의 전환입니다.",
+        "e": "현상학적 환원은 일상적 편견과 상식을 에포케(판단 중지)함으로써, 사태가 의식 속에 본래의 의미대로 나타나도록 이끄는 인식론적 과정입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "교재",
+        "q": "사회복지 실천에서 '생활세계(Lifeworld)의 식민화'를 경계해야 하는 이유는? [교재 2장 2.4절]",
+        "o": ["클라이언트의 자율성과 삶의 맥락이 국가의 관료주의적 잣대와 시장의 경제 논리에 의해 침해되기 때문", "사회복지관의 재정 자립도가 지나치게 높아지기 때문", "이주민들이 집단 거주지를 형성하여 자치 정부를 세우기 때문", "다문화 축제가 너무 자주 열려 예산이 낭비되기 때문"],
+        "a": 0,
+        "h": "하버마스가 지적한 화폐와 권력이라는 시스템이 인간의 일상적 소통과 삶의 터전을 왜곡하는 문제를 떠올려 보세요.",
+        "e": "생활세계의 식민화는 인간의 일상적 삶과 소통적 합리성이 행정 관료주의의 통제와 화폐(시장) 논리에 종속되어 인간다운 주체성을 잃어버리는 현상입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "교재",
+        "q": "사회복지사가 문화다양성 실천 현장에서 지녀야 할 진정한 전문성은? [교재 2장 2.4절]",
+        "o": ["클라이언트를 자신이 가진 이론적 틀에 강제로 끼워 맞추는 기교", "자신의 선입견을 성찰하고 클라이언트의 고유한 생활세계의 의미를 경청하며 연대하는 역량", "다문화 가족의 국적 취득을 까다롭게 심사하여 걸러내는 행정력", "이주민에게 한국어만을 쓰도록 강제하는 훈육 능력"],
+        "a": 1,
+        "h": "권위적 전문가가 아닌, 반성적 성찰을 통해 클라이언트와 함께 의미를 구성하는 동반자의 자세입니다.",
+        "e": "사회복지사의 문화적 역량은 지배적 잣대로 타자를 진단·교정하는 것이 아니라, 자신의 편견을 중지하고 당사자의 생활세계를 존중하며 구조적 억압에 함께 맞서는 것입니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "다음 중 동화주의 모델과 다문화주의 모델의 특성을 바르게 비교한 것은? [기말 기출]",
+        "o": ["동화주의: 차이의 공존 / 다문화주의: 주류 문화로의 일방적 흡수", "동화주의: 모자이크 모델 / 다문화주의: 용광로 모델", "동화주의: 소수 문화의 해체 / 다문화주의: 소수 문화의 정체성 인정", "동화주의: 이주민의 완전한 배제 / 다문화주의: 이주민의 일시적 노동력 활용"],
+        "a": 2,
+        "h": "동화주의는 소수자 고유성을 지우려 하고, 다문화주의는 그 고유성을 인정하려 합니다.",
+        "e": "동화주의는 소수 문화의 독자성을 지우고 주류 문화에 용해시키는 반면, 다문화주의는 소수 집단의 문화적 정체성과 차이를 사회적으로 인정합니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "다문화주의 사회통합 모델 중 캐나다와 호주 등에서 적극적으로 채택하여 발전시킨 사회적 은유는? [기말 기출]",
+        "o": ["용광로(Melting Pot)", "문화 모자이크(Cultural Mosaic)", "외톨이 섬(Isolated Island)", "모노크롬(Monochrome)"],
+        "a": 1,
+        "h": "여러 색깔의 돌이나 타일이 각각의 빛깔을 잃지 않고 모여 아름다운 전체 그림을 완성하는 은유입니다.",
+        "e": "캐나다는 다양한 민족 집단이 고유한 정체성을 유지하면서 조화를 이루는 상태를 '문화 모자이크(Cultural Mosaic)'로 정의하고 국가 정책으로 발전시켰습니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "에드워드 사이드의 관점에서 볼 때, 서구 문학이나 미디어가 동양 여성을 묘사할 때 자주 부여하는 전형적인 오리엔탈리즘적 이미지는? [기말 기출]",
+        "o": ["독립적이고 진취적인 사회 운동가", "신비롭고 순종적이며 유혹적인 수동적 존재", "고도의 과학 기술을 선도하는 합리적 지식인", "서구 제국주의를 군사적으로 위협하는 지휘관"],
+        "a": 1,
+        "h": "푸치니의 오페라 '나비부인'처럼 서구 남성에게 순종하고 희생하는 이국적 판타지를 떠올려 보세요.",
+        "e": "오리엔탈리즘은 동양 여성을 수동적이고 신비로우며 서구 남성의 욕망을 충족시키는 이국적인 존재로 타자화하여 재현했습니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "현상학의 창시자 에드문트 후설이 강조한 철학의 근본 표어는? [기말 기출]",
+        "o": ["'사태 자체로 돌아가라!(Zu den Sachen selbst!)'", "'이성을 통해 신을 증명하라!'", "'지식은 곧 권력이다!'", "'최대 다수의 최대 행복을 실현하라!'"],
+        "a": 0,
+        "h": "기존의 형이상학적 이론이나 왜곡된 편견을 걷어치우고 직접 경험되는 본질을 마주하라는 외침입니다.",
+        "e": "후설 현상학의 핵심 슬로건은 '사태 자체로 돌아가라'이며, 선입견을 버리고 의식에 직접 주어지는 현상의 본질을 탐구할 것을 역설했습니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '다문화주의 모델'이 지향하는 사회 통합의 방향으로 가장 적절한 것은? [교재 2장 2.3절]",
+        "o": ["이주민에게 한국식 성명 개명과 단일 국적만을 강요한다.", "문화적 차이를 인정하고 차이가 차별의 이유가 되지 않도록 사회적 인정을 제도화한다.", "단일민족의 혈통적 순수성을 헌법에 명문화한다.", "외국인의 참정권을 영구히 박탈한다."],
+        "a": 1,
+        "h": "차이를 없애는 것이 아니라, 차이를 긍정하며 공존과 평등을 보장하는 길입니다.",
+        "e": "다문화주의 모델은 소수 집단의 고유성을 주류 사회의 기준으로 지우지 않고 동등한 시민으로 인정하며 권리와 참여를 보장합니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '차별적 배제모델'의 관점에서 국가가 이주노동자를 대하는 태도로 옳은 것은? [교재 2장 2.2절]",
+        "o": ["가족 동반 입국과 영주권 취득을 전면 허용한다.", "필요한 단순 노동력만 이용한 후 계약 기간이 끝나면 강제 출국시킨다.", "주류 사회의 언어와 문화를 완전히 습득하도록 국비 지원한다.", "이주민 자녀에게 내국인과 동일한 교육권을 완전 보장한다."],
+        "a": 1,
+        "h": "사회 구성원(시민)으로는 절대 받아들이지 않고 오직 노동력만 착취하려는 배타적 태도입니다.",
+        "e": "차별적 배제 모델은 이주민의 정주와 가족 동반을 금지하고 사회권과 시민권을 배제하며 단순 노동력으로만 한시적 활용하는 체계입니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '인종' 개념이 근대 제국주의 시기에 악용된 방식으로 옳은 것은? [교재 2장 2.2절]",
+        "o": ["백인 인종의 생물학적·문명적 우월성을 조작하여 유색인종에 대한 식민 지배를 과학적으로 정당화했다.", "인류의 모든 인종이 동등한 유전적 능력을 지녔음을 증명하는 데 쓰였다.", "피식민지 민족의 고유한 전통문화를 보존하고 계승하는 데 기여했다.", "국가 간의 평화적인 문화 교류를 촉진하는 핵심 도구가 되었다."],
+        "a": 0,
+        "h": "사회진화론과 결탁하여 약육강식의 논리로 식민지 착취를 합리화했던 역사를 기억하세요.",
+        "e": "인종 개념은 19세기 식민주의 시절 서구 백인의 우월성과 유색인종의 열등성을 위계화하여 지배를 정당화하는 도구로 날조되고 남용되었습니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '가치공동체(연대)' 관점에서 문화다양성 사회의 구성원들이 공유해야 할 연대의 기초는? [교재 2장 2.1절]",
+        "o": ["단일한 혈통과 유전자적 동질성", "모든 인간은 존엄하며 자유롭고 평등하다는 보편적 인권과 상호 공감", "특정 종교 교리에 대한 무조건적인 맹신", "강력한 군사력을 바탕으로 한 영토 확장 의지"],
+        "a": 1,
+        "h": "혈연이나 지연이 아닌, 인간 존엄성과 정의라는 가치를 매개로 맺어지는 연대입니다.",
+        "e": "가치공동체는 배타적인 혈통이나 민족주의가 아니라, 인간 존엄성과 평등, 차이에 대한 환대라는 보편적 가치를 중심으로 맺어지는 사회적 연대를 뜻합니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "보충",
+        "q": "한국의 방송 프로그램 '다문화 고부열전' 등에서 시어머니가 며느리에게 한국식 식습관이나 예절을 강요하는 태도에 내재된 모델은? [교재 2장 2.2절]",
+        "o": ["급진적 다문화주의 모델", "동화주의 모델", "차별적 배제 모델", "문화 다원주의 모델"],
+        "a": 1,
+        "h": "며느리를 가족으로 받아들이되, 베트남이나 필리핀 문화를 버리고 한국식 가풍에 완벽히 물들기를 요구하는 모습입니다.",
+        "e": "이주여성의 모국 문화를 인정하지 않고 한국의 가부장적 가풍과 식습관에 일방적으로 맞추도록 요구하는 것은 전형적인 동화주의적 태도입니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "칸트의 '영구평화론'이 현대 국제사회에 미친 역사적 영향으로 가장 옳은 것은? [교재 2장 2.1절]",
+        "o": ["국제연맹(League of Nations)과 국제연합(UN) 창설의 사상적 기초 제공", "제1차 세계대전 당시 제국주의 동맹 결성의 명분 제공", "국가 간의 모든 외교 관계 단절과 폐쇄 정책의 확산", "핵무기 개발을 통한 힘의 균형 이론 구축"],
+        "a": 0,
+        "h": "자유로운 공화국들의 평화 연방을 제안하여 현대 다자주의 국제기구의 모태가 되었습니다.",
+        "e": "칸트의 자유로운 국가들의 평화연방 구상은 훗날 국제연맹과 오늘날의 국제연합(UN) 등 국제 평화 기구를 설립하는 결정적인 철학적 모태가 되었습니다. [교재 2장 2.1절]"
+    },
+    {
+        "type": "보충",
+        "q": "문명의 충돌론이 지닌 현실 정치적 위험성으로 가장 적절한 것은? [교재 2장 2.2절]",
+        "o": ["문화적 상대주의를 지나치게 조장하여 국가 안보를 약화시킨다.", "특정 종교나 인종 집단에 대한 혐오와 이슬라모포비아(이슬람 혐오)를 정당화하는 이데올로기로 악용된다.", "세계 평화 봉사단의 활동을 지나치게 확대시킨다.", "국제 무역 기구의 자유로운 통상 활동을 무조건 장려한다."],
+        "a": 1,
+        "h": "9·11 테러 이후 테러와의 전쟁 및 특정 종교 집단에 대한 차별을 정당화하는 데 쓰인 배경을 생각하세요.",
+        "e": "문명의 충돌론은 서구와 타 문명을 적대적 대립 관계로 고착시켜 특정 집단에 대한 편견, 배타주의, 군사적 침략을 합리화하는 데 악용될 위험이 큽니다. [교재 2장 2.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "에드워드 사이드가 주장한 지식인의 진정한 역할로 옳은 것은? [교재 2장 2.3절]",
+        "o": ["권력에 유착하여 지배 집단의 이데올로기를 교묘히 변호하는 것", "권력에 진실을 말하고(Speaking truth to power), 억압받는 소수자와 타자의 목소리를 대변하는 것", "대중으로부터 고립되어 상아탑 안에서 순수 예술만을 찬미하는 것", "국가의 국익을 위해 타국에 대한 침략을 이론적으로 뒷받침하는 것"],
+        "a": 1,
+        "h": "권력에 맹종하지 않고 소외된 자들의 편에 서서 비판적 진실을 밝히는 책무입니다.",
+        "e": "사이드는 지식인이 국가 권력의 선전 도구가 되어서는 안 되며, 억압받고 침묵당한 타자의 편에 서서 권력을 향해 진실을 말해야 한다고 역설했습니다. [교재 2장 2.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "후설의 현상학에서 '상호주관성(Intersubjectivity)'이 의미하는 바로 옳은 것은? [교재 2장 2.4절]",
+        "o": ["나 혼자만의 독단적인 주관성에 갇혀 있는 유아론적 상태", "타자 역시 나와 동등하게 세계를 경험하고 의미를 구성하는 주체임을 인정하며 소통하는 주관들 간의 연대", "국가가 정한 단일한 법률에 모든 국민이 맹목적으로 복종하는 것", "인공지능이 인간의 주관적 사고를 완전히 대체하는 것"],
+        "a": 1,
+        "h": "독선적 고립을 넘어 다른 주체들과 함께 공통의 생활세계를 공유하고 소통하는 능력입니다.",
+        "e": "상호주관성은 타자를 객체가 아닌 나와 동등한 의미 구성의 주체로 승인하고, 대화와 공감을 통해 공통의 생활세계를 형성해 나가는 주체 간의 상호 관계를 뜻합니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "보충",
+        "q": "현상학적 사회복지 실천이 문화다양성 영역에 주는 궁극적 교훈은? [교재 2장 2.4절]",
+        "o": ["사회복지사는 모든 답을 미리 알고 있는 지배적 치료자로 군림해야 한다.", "클라이언트를 규격화된 진단 범주에 가두지 않고, 그들의 고유한 삶의 이야기를 주체적으로 경청하고 승인해야 한다.", "소수자 문화를 한국의 주류 문화 규범으로 개조하는 것이 사회통합의 지름길이다.", "문화적 차이는 상담 현장에서 완전히 무시되어야 할 사소한 요소이다."],
+        "a": 1,
+        "h": "편견을 비우고 당사자의 고유한 삶의 맥락을 주체로 인정하는 사회복지사의 태도입니다.",
+        "e": "현상학적 접근은 전문가의 선입견을 괄호 치고(에포케), 클라이언트를 진단의 대상이 아닌 자기 삶의 의미를 지닌 주체로 만나 대화적 연대를 맺을 것을 가르쳐 줍니다. [교재 2장 2.4절]"
+    },
+    {
+        "type": "보충",
+        "q": "세계시민적 관점에서 난민과 이주민을 바라볼 때 사회복지사가 견지해야 할 기본권 보장의 원칙은? [교재 2장 2.1절]",
+        "o": ["국적을 가진 자국민에게만 복지 급여를 제공하고 외국인은 배제한다.", "국경을 초월하여 모든 인간은 존재 자체로 존엄하며 침해받을 수 없는 보편적 권리를 지닌다.", "경제적 선진국 출신의 이주민에게만 우선적으로 선별 지원한다.", "치안 유지를 위해 모든 이주민을 상시 감시하고 격리 수용한다."],
+        "a": 1,
+        "h": "세계시민주의는 국적의 유무를 떠나 인간이라는 이유만으로 동등한 권리를 갖는다고 봅니다.",
+        "e": "세계시민적 사회복지는 국민국가의 경계를 넘어 보편적 인권에 기반하므로, 난민과 이주민 역시 인간 존엄성에 근거한 동등한 기본권을 보장받아야 한다고 봅니다. [교재 2장 2.1절]"
+        }
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var allQuestions = [];   // 검사를 통과한 전체 문제
+    var questions = [];      // 지금 풀고 있는 문제 묶음(전체 또는 틀린 문제)
+    var curIdx = 0;
+    var wrongCount = 0;      // 현재 문제에서 틀린 횟수
+    var correctFirst = 0;    // 이번 회차에서 한 번에 맞힌 문제 수
+    var missed = [];         // 이번 회차에서 한 번이라도 틀린 문제
+
+    document.title = '사회복지와 문화다양성 퀴즈 [제' + LECTURE.no + '장]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '장: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        allQuestions = list;
+        document.getElementById('problem-screen').style.display = 'none';
+        beginRound(list);
+    }
+
+    // 한 회차 시작: 전체 문제 또는 틀린 문제만 받아서 처음부터 진행
+    function beginRound(list) {
+        questions = list;
+        curIdx = 0;
+        correctFirst = 0;
+        missed = [];
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        updateScore();
+        window.scrollTo(0, 0);
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (allQuestions.indexOf(q) + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            if (wrongCount === 0) { correctFirst++; updateScore(); }
+            showExplanation();
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) missed.push(q);
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 풀던 중에 누르면 한 번 물어봅니다. (묻지 않으려면 if 문 세 줄을 지우세요)
+    function goList() {
+        if (curIdx > 0 && !confirm('퀴즈를 그만하고 목록으로 갈까요?\n지금까지 푼 기록은 저장되지 않아요.')) return;
+        location.href = 'index.html';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    /* ---------- 점수와 다시 풀기 ---------- */
+    // 한 번에 맞힌 문제만 점수로 셉니다. (힌트를 본 뒤 맞히면 점수에 넣지 않아요)
+    function updateScore() {
+        document.getElementById('score-text').textContent = '한 번에 맞힌 문제 ' + correctFirst + '개';
+    }
+
+    function showResult() {
+        var total = questions.length;
+        var score = Math.round(correctFirst / total * 100);
+        var isRetry = total < allQuestions.length;
+
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        document.getElementById('result-title').textContent = isRetry ? '🔁 틀린 문제 복습을 마쳤습니다!' : '🎊 학습을 마쳤습니다!';
+        document.getElementById('result-score').textContent = score + '점';
+        document.getElementById('result-detail').textContent =
+            (isRetry ? '복습한 ' : '전체 ') + total + '문제 중 한 번에 맞힌 문제 ' + correctFirst + '개 (100점 만점)';
+
+        var msg;
+        if (score >= 90) msg = '진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        else if (score >= 70) msg = '잘하고 계세요! 틀린 문제만 한 번 더 풀면 더 단단해져요.';
+        else msg = '괜찮아요. 틀린 문제를 해설과 함께 다시 풀어 보면 금방 늘어요.';
+        document.getElementById('result-msg').textContent = msg;
+
+        var details = document.getElementById('missed-details');
+        var list = document.getElementById('missed-list');
+        list.innerHTML = '';
+        missed.forEach(function (m) {
+            var li = document.createElement('li');
+            li.value = allQuestions.indexOf(m) + 1;
+            li.textContent = m.q;
+            list.appendChild(li);
+        });
+        details.open = false;
+        details.style.display = missed.length ? 'block' : 'none';
+        document.getElementById('missed-summary').textContent = '이번에 틀린 문제 ' + missed.length + '개 보기';
+
+        var retryBtn = document.getElementById('retry-missed-btn');
+        retryBtn.textContent = '❌ 틀린 문제만 다시 풀기 (' + missed.length + '문제)';
+        retryBtn.style.display = missed.length ? 'block' : 'none';
+
+        window.scrollTo(0, 0);
+    }
+
+    function retryAll() { beginRound(allQuestions); }
+    function retryMissed() { if (missed.length) beginRound(missed.slice()); }
+
+    init();
+</script>
+</body>
+</html>

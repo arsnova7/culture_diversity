@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* 눈이 편한 차분한 초록 계열 (index.html의 플래시카드 색과 맞춤) */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #2f7d5b 0%, #1b4332 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f0f7f2; color: #1b4332; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #cfe8d8; color: #1b4332; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #1f6b46; background: #e3f1e8; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #1f6b46; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #2e7d5b; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 9, title: "외국인 노동자와 사회복지 이슈" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q":"★★★ 영국의 토지 자본화 운동이자 점유 개념을 소유 개념으로 변화시킨 역사적 사건은? [강의요약]", "a": "미개간지나 공유지에 울타리를 쳐서 사유지화한 '인클로저(울타리 치기) 운동'입니다."},
+    {"q": "★★★ 토머스 모어(T. More)가 저서 『유토피아』에서 인클로저 운동의 참상을 비판하며 남긴 유명한 표현은? [교재 9장 9.1절]", "a": "농경지가 목양지로 변하면서 농민들이 삶터에서 쫓겨나는 비극을 고발한 '양이 사람을 잡아먹는다'입니다."},
+    {"q": "★★☆ 17세기 영국 시가 '거위에서 공유지를 훔친 더 큰 악당'이라며 풍자한 대상은? [교재 9장 9.1절]", "a": "공유지를 사유화하여 농노들을 무산자 빈민으로 내몰고 부를 독점한 영주와 이를 비호한 국가 법률입니다."},
+    {"q": "★★★ 인클로저 운동이 노동 계급 형성에 미친 결정적인 구조적 영향은? [교재 9장 9.1절]", "a": "농노들이 신분적으로는 자유를 얻었으나 생산수단(토지)을 완전히 상실하여, 생존을 위해 노동력을 팔아야만 하는 '도시 임금노동자(무산자)'로 전락했습니다."},
+    {"q": "★★☆ 산업혁명 이후 노동자가 처하게 된 노동 환경의 결정적 변화는? [교재 9장 9.1절]", "a": "자신의 생체 리듬에 맞추어 일하던 방식에서 벗어나, 공장 기계의 속도와 작동 규율에 종속된 부속품으로 전락했습니다."},
+    {"q": "★★★ 마르크스가 노동력 거래 시장을 '천부인권의 낙원, 자유와 평등의 왕국'으로 역설적으로 표현한 기만성은? [교재 9장 9.1절]", "a": "외견상 자유의지에 따른 대등한 계약처럼 보이지만, 생산 현장으로 들어서는 순간 자본가의 절대적 지배와 착취를 당하는 관계로 전환되기 때문입니다."},
+    {"q": "★★☆ 자본주의 체제 이전에는 시장 매매 대상이 아니었으나 새롭게 상품화된 3대 요소는? [교재 9장 9.1절]", "a": "부역 의무였던 '노동력', 행정 관할이었던 '토지', 귀중품이었던 '자본'입니다."},
+    {"q": "★★☆ 봉건사회의 부역 착취와 자본주의 노동 착취의 가장 큰 인식적 차이는? [교재 9장 9.1절]", "a": "봉건사회 부역은 눈에 보이는 '가시적 착취'였던 반면, 자본주의는 자유로운 임금 계약의 외피 속에서 착취가 은폐되는 '비가시적 착취'입니다."},
+    {"q": "★★☆ 자본주의에서 '화폐'와 '상품'의 성격 변화는? [교재 9장 9.1절]", "a": "화폐 자체가 증식하는 '자본'이 되었고, 상품은 인간의 필요(사용가치)보다 시장 판매와 이윤(교환가치)을 목적으로 생산됩니다."},
+    {"q": "★★★ 마르크스가 밝힌 자본가의 이윤, 즉 '잉여가치'가 발생하는 유일한 원천은? [강의요약]", "a": "상인의 유통 속임수가 아닌, 생산 과정에서 노동자가 투입한 지불되지 않은 잉여 노동, 즉 '노동력의 착취'입니다."},
+    {"q": "★★★ 설비나 원재료와 달리 주관적으로 측정할 수 없는 가변법칙적 성격을 지녀 잉여가치를 창출하는 원천은? [워크북 9장]", "a": "자본가가 구매한 인간의 정신적·육체적 힘인 '노동력(가변가치)'입니다."},
+    {"q": "★★★ 8시간 노동 계약에도 불구하고 자본가가 더 많은 잉여가치를 창출할 수 있는 구조적 비밀은? [교재 9장 9.1절]", "a": "계약서에는 '노동 시간'만 명시될 뿐, 단위 시간당 '노동 강도와 속도'는 적혀 있지 않아 자본가가 현장에서 노동 강도를 높이기 때문입니다."},
+    {"q": "★★☆ 한국 광산과 영국 광산의 노동 시간 측정 기준 차이가 보여주는 착취의 격차는? [교재 9장 9.1절]", "a": "영국은 회사 문을 통과할 때부터 계산되지만 한국은 막장 채굴 시작부터 계산되어, 한국에서 이동 준비 시간이 무급 잉여 노동으로 흡수되는 착취가 더 큽니다."},
+    {"q": "★★☆ 1844년 독일 슐레지엔 지방 직조공들이 봉기한 구조적 배경은? [교재 9장 9.1절]", "a": "후발 공업국인 독일이 영국의 선진 방직업과 가격 경쟁을 하기 위해 직조공들에게 극단적인 저임금 착취를 강요했기 때문입니다."},
+    {"q": "★★☆ 케테 콜비츠(K. Kollwitz)의 판화 「직조공의 행진」이 고발한 자본주의 모순은? [교재 9장 9.1절]", "a": "공장주는 임금을 깎고 체불하면서도 호화 저택을 짓는 현실에 맞서, 굶주린 노동자들이 생존과 권리를 위해 결연히 사장 집으로 행진하는 모습입니다."},
+    {"q": "★★☆ 하인리히 하이네의 시 「슐레지엔의 직조공」에 등장하는 '세 겹의 저주' 대상은? [교재 9장 9.1절]", "a": "자신들의 기도를 묵살한 '신', 군대를 동원해 진압한 '왕(부자들의 지배자)', 부패와 억압의 '그릇된 조국'입니다."},
+    {"q": "★★★ 『공산당 선언』에서 마르크스와 엥겔스가 밝힌 부르주아지를 전 지구로 내모는 동력은? [교재 9장 9.2절]", "a": "국내 시장의 포화를 넘어 끝없이 과잉 생산된 '상품의 판로(시장)를 부단히 확장하려는 욕구'입니다."},
+    {"q": "★★☆ 자본의 팽창이 국가 정치 체제에 가져온 필연적 결과는? [교재 9장 9.2절]", "a": "통일된 단일 시장과 규칙을 위해 단일한 법률, 정부, 관세구역을 갖춘 '정치적 중앙집권 국가'를 형성시켰습니다."},
+    {"q": "★★☆ 마르크스가 밝힌 현대 자본주의 역사의 출발점이 된 역사적 사건은? [교재 9장 9.2절]", "a": "지리상의 발견 이후 16세기에 본격적으로 형성된 '세계무역과 세계시장'입니다."},
+    {"q": "★★★ 자본의 '국제분업화'가 낳은 전 지구적 종속 관계의 본질은? [교재 9장 9.2절]", "a": "농촌이 도시에 예속된 것처럼, 농업민족을 부르주아 민족에, 동양을 서양에 의존하게 만든 불평등한 제국주의적 위계 구조입니다."},
+    {"q": "★★☆ '수천 명이 실직하는데 일손이 부족하다고 한탄하는 모순'을 낳은 자본주의 병리는? [교재 9장 9.2절]", "a": "분업화와 탈숙련화로 기존 숙련공을 해고하면서도, 더 값싸고 대체하기 쉬운 미숙련·비숙련 노동력만을 끝없이 갈구하는 모순입니다."},
+    {"q": "★★☆ 피터 고완(P. Gowan)이 비판한 '세계화(지구화)'의 실체는? [교재 9장 9.2절]", "a": "한 나라의 시장을 중심부 자본에 강제 개방하고, 국가의 정책 주권을 '워싱턴의 합의(IMF, 미국 재무부)'에 종속시키는 과정입니다."},
+    {"q": "★★☆ 페트라스와 벨트마이어가 폭로한 '세계화 담론'과 '제국주의의 실재'의 대비는? [교재 9장 9.2절]", "a": "지배 담론은 '상호의존과 윈윈'을 선전하지만, 그 실질은 다국적 자본과 강대국이 저발전국 노동계급을 지배·착취하는 제국주의적 약탈입니다."},
+    {"q": "★★★ 무역 증대가 세계적 부를 증식시키고 낙수 효과(트리클다운)를 낳는다는 신자유주의 관점은? [강의요약]", "a": "시장 개방과 자유무역의 혜택을 긍정적으로 설파하는 '업그레이드 이론'입니다."},
+    {"q": "★★★ 세계화가 초국적 자본만 살찌우고 각국 노동 조건을 밑바닥으로 내몬다는 비판적 관점은? [워크북 9장]", "a": "다국적 기업 유치를 위해 규제 완화와 저임금 경쟁을 벌이는 '바닥을 향한 경주(Race to the bottom) 이론'입니다."},
+    {"q": "★★☆ 실물 생산보다 환율·주식 등 단기 시세차익 투기에 몰두하여 시장을 도박판으로 만드는 금융자본의 폐해를 뜻하는 말은? [교재 9장 9.2절]", "a": "'카지노 자본주의(Casino Capitalism)'입니다."},
+    {"q": "★★☆ 1970년대 후반 신자유주의가 대두하게 된 결정적인 경제적 배경은? [교재 9장 9.2절]", "a": "오일쇼크와 스태그플레이션 속에서 국가 개입을 중시하던 기존의 케인스주의 복지국가 모델이 한계를 드러낸 것입니다."},
+    {"q": "★★☆ 신자유주의적 세계화를 이끈 대표적인 정치 지도자 두 명과 핵심 경제학파는? [교재 9장 9.2절]", "a": "영국의 마거릿 대처 총리, 미국의 로널드 레이건 대통령, 그리고 밀턴 프리드먼의 '시카고학파'입니다."},
+    {"q": "★★☆ 신자유주의 세계화를 가속화시킨 글로벌 무역 기구와 기술 인프라는? [교재 9장 9.2절]", "a": "1995년 출범한 'WTO(세계무역기구) 체제'와 시공간을 압축한 '정보통신 혁명'입니다."},
+    {"q": "★★☆ 신자유주의 정책이 전 세계 노동 현장에 초래한 파괴적 결과들은? [교재 9장 9.2절]", "a": "노동시장의 유연화, 비정규직의 대량 양산, 노동 빈민(워킹 푸어) 증가, 빈부격차 심화입니다."},
+    {"q": "★★☆ 한나 아렌트 등의 관점에서 규정한 인간 '노동(Labor)'의 본질은? [교재 9장 9.3절]", "a": "단순한 돈벌이가 아니라, 인간이 자기 존재를 유지·발전시키고 자아를 실현하는 목적의식적이고 창조적인 생명 활동입니다."},
+    {"q": "★★★ '노동력(Labor Power)'이 지니는 다른 상품과의 결정적 특수성은? [교재 9장 9.3절]", "a": "노동력이라는 상품은 노동력을 담지한 '살아있는 인간 인격체'와 결코 분리될 수 없다는 점입니다."},
+    {"q": "★★★ 노동의 전 지구적 이동을 가능하게 만든 자본주의 생산 방식의 변화는? [워크북 9장]", "a": "작업을 단순화하고 쪼개어 장인의 숙련 없이도 누구나 일할 수 있게 만든 '생산의 분업화(탈숙련화)'입니다."},
+    {"q": "★★☆ 아담 스미스가 극찬한 분업화가 노동자에게 가져온 역설적 비극은? [교재 9장 9.3절]", "a": "생산성은 폭증했으나, 노동자에게서 종합적 지적 숙련을 빼앗아 언제든 쉽게 대체 가능한 공장의 '부속품'으로 전락시켰습니다."},
+    {"q": "★★☆ 마르크스가 갈파한 자본가의 노동력 대체 법칙은? [교재 9장 9.3절]", "a": "더 적은 비용으로 더 많은 노동력을 쥐어짜기 위해 숙련공을 미숙련공으로, 남성을 여성으로, 성인을 아동으로, 내국인을 외국인 노동자로 끊임없이 교체하는 것입니다."},
+    {"q": "★★★ 이주노동 메커니즘을 '자본의 동기'와 '이주노동자의 동기'로 대비하면? [교재 9장 9.3절]", "a": "자본에게는 이윤율 저하를 막기 위한 '생산비 절감'의 문제이고, 이주노동자에게는 빈곤을 벗어나기 위한 '절박한 생존'의 문제입니다."},
+    {"q": "★★☆ 20세기 초 하와이 사탕수수 농장 한인 노동자들의 수기가 증언한 비인간적 대우는? [교재 9장 9.3절]", "a": "채찍을 든 십장(루나)의 가혹한 감시, 이름 대신 번호표 패용, 민족 및 성별에 따른 임금 차별, 사병 막사 같은 판잣집 생활입니다."},
+    {"q": "★★☆ 1991년 프레스 기계에 손가락을 잃고 쫓겨난 네팔 소년 '먼주'의 사례가 보여준 한국의 모순은? [교재 9장 9.3절]", "a": "과거 노동 송출국 시절 겪었던 가혹한 착취의 설움을 망각하고, 수신국이 되자 외국인 노동자를 잔혹하게 소모품 취급하는 이중성입니다."},
+    {"q": "★★☆ 레닌(V. I. Lenin)이 지적한 제국주의 자본의 '기생성'과 노동자 분할 지배는? [교재 9장 9.3절]", "a": "본국 노동자 상층부를 고임금으로 매수하여 불만을 달래는 대신, 후진국 출신 이주노동자를 초저임금으로 극단적으로 착취하는 방식입니다."},
+    {"q": "★★★ 노동시장의 유연성과 취약계층의 사회보장(안정성)을 조화시켜 결합한 북유럽의 정책 전략은? [강의요약]", "a": "Flexibility와 Security를 합성한 '유연안정성(Flexicurity)' 모델입니다."},
+    {"q": "★★☆ 덴마크 등이 해고가 자유로움에도 직장 불안정성 최하위를 유지하는 비결은? [교재 9장 9.3절]", "a": "이전 임금의 약 70%를 최장 4년간 지급하는 강력한 실업급여와 전폭적인 재취업 직업훈련 등 든든한 사회안전망이 있기 때문입니다."},
+    {"q": "★★★ 한국 경영계의 '노동 유연화'가 북유럽의 '유연안정성'과 근본적으로 다른 점은? [교재 9장 9.3절]", "a": "사회안전망 확충(안정성)은 외면한 채, 오직 해고의 용이성과 비정규직 확산 등 기업 편의적 수단으로만 노동 유연화를 악용했기 때문입니다."},
+    {"q": "★★★ 칼 폴라니(K. Polanyi)가 규정한 3대 '허구 상품(Fictitious Commodities)'은? [교재 9장 9.3절]", "a": "본래 시장에서 판매하기 위해 생산된 물건이 아닌 자연인 '토지', 인간 생명 활동인 '노동', 사회적 구매력인 '화폐'입니다."},
+    {"q": "★★★ 칼 폴라니가 상품이 될 수 없는 인간과 자연을 시장이 빻아 파괴하는 참상을 빗댄 은유는? [교재 9장 9.3절]", "a": "자기조정 시장의 맹폭을 상징하는 '사탄의 맷돌(Satanic Mill)'입니다."},
+    {"q": "★★★ 스위스 작가 막스 프리쉬(M. Frisch)가 유럽 사회의 이주노동 정책을 통렬히 꼬집은 명언은? [교재 9장 9.3절]", "a": "'우리는 노동력을 불렀는데, 사람이 왔다 (Man hat Arbeitskräfte gerufen, und es kamen Menschen)'입니다."},
+    {"q": "★★☆ 영화 <나의 가족, 나의 도시(Almanya)>가 전하는 이주노동자의 진정한 정체성은? [교재 9장 9.3절]", "a": "단순한 경제적 숫자가 아니라, 정착하여 세대를 이어 문명을 일구고 사회를 함께 풍요롭게 만든 존엄한 '인간'이라는 점입니다."},
+    {"q": "★★★ 1944년 ILO 필라델피아 선언 제1조가 천명한 불멸의 대원칙은? [2025 출제]", "a": "'노동은 상품(재화)이 아니다 (Labor is not a commodity)'입니다."},
+    {"q": "★★☆ 2025년 출제 키워드인 '차별적 배제모델'이 이주노동자에게 투영된 본질은? [2025 출제]", "a": "단지 필요한 노동력만 한시적으로 뽑아 쓰고, 정주권과 온전한 시민권 등 사회적 성원권은 원천적으로 배제하는 정책입니다."},
+    {"q": "★★★ 9강에서 사회복지사가 견지해야 할 궁극적 실천 질문과 사명은? [교재 9장 9.3절]", "a": "이주노동자를 사탄의 맷돌에 갈리는 '노동력(상품)'으로 볼 것인가 존엄한 '인간'으로 볼 것인가 직시하고, 상품화를 거부하며 연대하는 옹호자가 되는 것입니다."},
+    {"q": "★★★ 세계시민주의적 관점에서 이주노동자를 바라보는 올바른 시각은? [교재 9장 9.3절]", "a": "국경을 넘는 노동자는 국가의 경제 도구가 아니며, 보편적 인권과 안전, 노동 기본권을 동등하게 누려야 할 존엄한 인격 주체입니다."}
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '장 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '장 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,120})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

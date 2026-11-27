@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+    .header .score-text { margin-top: 6px; color: #166534; font-size: 1rem; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+    .result-score { margin: 6px 0 4px; font-size: 3.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .result-detail { margin: 0 0 10px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    #result-msg { margin: 0 0 18px; line-height: 1.6; word-break: keep-all; color: #14213d; font-weight: 600; }
+    .missed { text-align: left; margin: 0 0 18px; padding: 10px 16px; border: 1px solid #e0e7f1; border-radius: 10px; }
+    .missed summary { cursor: pointer; font-weight: 700; color: #14213d; padding: 4px 0; }
+    .missed ol { margin: 10px 0 4px; padding-left: 26px; font-size: 0.95rem; line-height: 1.55; word-break: keep-all; color: #2f3640; }
+    .missed li { margin-bottom: 8px; }
+
+    /* 문제 화면 아래의 목록으로 돌아가기 버튼 */
+    .list-btn { width: 100%; padding: 14px; margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: white; color: #14213d; font-family: inherit; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .list-btn:hover { background: #f3f6fa; }
+    .list-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+            <p id="score-text" class="score-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+
+        <button class="list-btn" type="button" onclick="goList()">🏠 목록으로 돌아가기</button>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2 id="result-title">🎊 학습을 마쳤습니다!</h2>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-detail" class="result-detail"></p>
+        <p id="result-msg"></p>
+        <details id="missed-details" class="missed">
+            <summary id="missed-summary"></summary>
+            <ol id="missed-list"></ol>
+        </details>
+        <button id="retry-missed-btn" class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="retryMissed()"></button>
+        <button class="result-btn" type="button" onclick="retryAll()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 15, title: "문화다양성 사회 속 사회복지의 새로운 실천" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "보충",
+        "q": "이민경(2008) 및 교재 15장에서 정의하는 '문화다양성 사회'의 규범적 의미로 옳은 것은? [교재 15장 15.2절]",
+        "o": ["다양한 인종적·민족적 배경을 지닌 사람들이 물리적으로 함께 존재하는 현상학적 상태", "다양한 사회적·문화적 배경과 관계없이 평등하게 더불어 살아가는 가치 지향적 사회", "소수민족 집단이 주류사회의 단일 문화에 완전하게 흡수·동화된 상태", "외국인 거주 비율이 전체 인구의 20%를 초과하는 다인종 국가"],
+        "a": 1,
+        "h": "단순히 여러 인종이 섞여 있다는 외형적 현상이 아니라 평등과 공존을 지향하는 규범적 가치입니다.",
+        "e": "문화다양성 사회는 다인종·다민족이 모여 있는 현상적 상태를 넘어, 배경에 관계없이 평등하게 더불어 살아가는 가치 지향적인 사회를 의미합니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "사회복지(Welfare)의 어원적 의미와 문화다양성 사회가 추구하는 목표의 연결로 옳은 것은? [교재 15장 15.2절]",
+        "o": ["사회복지는 '잘 있다(Well-fare)'는 뜻으로, 평등하게 더불어 인간다운 삶을 영위할 조건을 만드는 것이다.", "사회복지는 오직 경제적 상위 계층의 자산을 증식시키는 금융 기술이다.", "사회복지는 소수자를 강제 격리 수용하여 사회 질서를 유지하는 통제 기제이다.", "사회복지는 외국인을 본국으로 조속히 귀환시키는 송환 행정이다."],
+        "a": 0,
+        "h": "웰페어(welfare)의 본래 뜻은 사회 속에서 누구나 평등하게 '잘 있는 것'입니다.",
+        "e": "사회복지는 인간다운 삶을 영위할 수 있는 조건을 만드는 것이며, 문화다양성 사회는 이를 통해 평등한 공존을 실현합니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "교재에서 최소한의 인간다운 삶을 보장하는 사회복지 제도가 부재할 때 사회적으로 나타나는 현상으로 경고한 것은? [교재 15장 15.2절]",
+        "o": ["자발적인 기부와 자선 문화의 폭발적 확산", "소수자와 사회적 약자에 대한 극심한 차별과 혐오의 심화", "국가 간 국경의 완전한 소멸과 세계 정부 수립", "소수자들의 정치적 권력 독점과 주류사회의 해체"],
+        "a": 1,
+        "h": "기본적 생존과 권리가 보장되지 못하면 자원 경쟁 속에서 배타적 적대감이 증폭됩니다.",
+        "e": "최소한의 인간다운 삶이 사회복지를 통해 보장되지 않으면 사회적 긴장과 불만이 약자에 대한 차별과 혐오로 이어집니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "문화다양성이 추구하는 '관심 원(Circle of Concern)의 확장'의 본질적 방향으로 옳은 것은? [교재 15장 15.2절]",
+        "o": ["나와 가족 중심의 혈연애를 넘어 지역, 국가, 세계, 지구의 모든 생명체로 공감의 지평을 넓히는 것", "인류애를 버리고 오직 내 가족의 혈통 보존에만 모든 관심을 집중시키는 것", "국가에 대한 의무를 폐지하고 철저히 개인주의적 쾌락만을 추구하는 것", "인간 중심의 착취를 강화하기 위해 자연 생태계와의 연결을 차단하는 것"],
+        "a": 0,
+        "h": "나-가족-지역주민-국민을 거쳐 세계시민과 지구의 모든 생명권으로 관심의 범위를 확장합니다.",
+        "e": "문화다양성은 좁은 가족애(천륜)에서 출발하여 국경과 인종을 초월한 세계시민적 인류애(인륜)로 관심의 원을 넓히는 학문이자 실천입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "교재의 '관심 원의 확장' 도식에서 '나와 가족' 단계를 지탱하는 핵심 감정과 윤리는? [교재 15장 15.2절]",
+        "o": ["인륜, 인종, 인류애", "천륜, 친족, 가족애", "계급투쟁과 이윤추구", "초국가적 세계시민권"],
+        "a": 1,
+        "h": "혈연과 친족 관계에서 비롯되는 가장 원초적인 사랑입니다.",
+        "e": "나와 가족 구성원을 묶는 관심의 원은 천륜, 친족, 가족애를 기반으로 형성됩니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "교재의 '관심 원의 확장' 도식에서 가장 바깥에 위치하여 보편적 인권을 지향하는 단계는? [교재 15장 15.2절]",
+        "o": ["가족(가족애)", "지역사회(지역주민)", "국가(시민권)", "세계(세계시민, 인권)"],
+        "a": 3,
+        "h": "국한국민의 시민권을 넘어 인륜과 인류애를 바탕으로 하는 단계입니다.",
+        "e": "관심 원의 최상위 확장은 국경을 초월하여 세계시민으로서의 보편적 인권을 인식하는 세계 영역입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "마사 누스바움이 말한 '혐오의 강을 품위 있게 건너는 법'에 해당되지 않는 것은? [강의요약]",
+        "o": ["정체성으로서의 세계시민성을 가져야 한다.", "공감을 확장하기 위한 서사적 상상력을 학습해야 한다.", "소크라테스의 자기성찰과 비판적 사고가 필요하다.", "자신의 문화의 우월성을 강조해야 한다."],
+        "a": 3,
+        "h": "자기 문화의 우월성을 내세우는 태도는 혐오와 차별을 증폭시킵니다.",
+        "e": "마사 누스바움은 혐오의 강을 품위 있게 건너기 위해 소크라테스적 성찰, 세계시민성, 서사적 상상력을 제안했습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "마사 누스바움이 말한 '혐오의 강을 품위 있게 건너는 법'에 해당되는 것은? [워크북 15장]",
+        "o": ["정체성으로서의 단일민족성을 가져야 한다.", "연민을 확장하기 위한 학습이 필요하다.", "자신의 문화의 우월성을 강조해야 한다.", "소크라테스의 자기성찰과 비판적 사고가 필요하다."],
+        "a": 3,
+        "h": "자신의 무지를 자각하고 주류사회에 대한 비판을 멈추지 않는 철학적 태도입니다.",
+        "e": "혐오의 강을 건너 품위 있는 사회로 가기 위해서는 소크라테스의 자기성찰과 비판적 사고가 필수적입니다. [워크북 15장]"
+    },
+    {
+        "type": "보충",
+        "q": "마사 누스바움이 정의한 '품위 있는 사회(Decent Society)'의 개념으로 옳은 것은? [교재 15장 15.2절]",
+        "o": ["역량 접근법을 통해 모든 사람에게 자유를 보장하고, 풍요롭고 보람 있는 실현된 삶을 즐길 기회를 제공하는 사회", "군사력을 증강하여 외부의 위협으로부터 국경을 완벽하게 봉쇄한 사회", "모든 국민이 단일한 종교와 사상을 신봉하여 갈등이 전혀 없는 사회", "빈부격차와 상관없이 일인당 GDP만 세계 1위를 달성한 사회"],
+        "a": 0,
+        "h": "누구라도 조건의 불평등 없이 자신의 역량을 마음껏 꽃피울 수 있는 사회적 기회가 보장되는 사회입니다.",
+        "e": "품위 있는 사회는 구성원 모두에게 차별 없이 역량을 발휘할 기회를 보장하여 실질적 자유를 누리게 하는 사회입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "누스바움과 아마르티아 센(A. Sen)이 기존의 국내총생산(GDP) 중심 경제 발전론을 비판한 핵심 이유는? [교재 15장 15.2절]",
+        "o": ["GDP가 높아도 불평등이 심각한 사회에서는 대다수 국민의 실질적 삶의 질과 역량이 향상되지 않기 때문", "GDP 지표는 오직 농업 생산량만을 편향되게 측정하기 때문", "선진국들이 개발도상국의 화폐 가치를 인위적으로 조작하기 때문", "경제성장은 인간의 생물학적 수명을 단축시키기 때문"],
+        "a": 0,
+        "h": "성장의 총량만 볼 뿐 그 과실이 소수에게 독점되고 다수의 삶이 피폐해지는 부정의를 보지 못합니다.",
+        "e": "두 학자는 GDP 성장 지표가 불평등을 은폐하므로, 사람이 실제로 무엇을 할 수 있고 될 수 있는지 실질적 자유를 보아야 한다고 비판했습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "누스바움과 센의 '역량 접근법(Capability Approach)'에서 말하는 '역량'의 정의에 해당하는 것은? [강의요약]",
+        "o": ["부모로부터 물려받은 부동산과 금융 자산의 총액", "한 사람이 타고난 능력과 재능인 동시에 정치적·사회적·경제적 환경에서 선택하고 행동할 수 있는 기회의 집합", "국가의 국내총생산(GDP)과 경제성장률의 산술적 지표", "특정 목적을 달성하기 위해 타인을 수단으로 통제하는 지배력"],
+        "a": 1,
+        "h": "단순한 자연적 재능뿐 아니라 사회가 실제로 선택할 수 있게 보장하는 실질적 기회의 총합입니다.",
+        "e": "역량은 개인의 타고난 재능과 함께 정치·사회·경제적 환경에서 선택하고 행동할 수 있는 기회의 집합을 의미합니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "누스바움의 역량 접근법에서 제시하는 인간의 중심 역량에 해당하지 않는 것은? [워크북 15장]",
+        "o": ["환경 통제", "실천이성", "생명", "부(Wealth)"],
+        "a": 3,
+        "h": "생명, 건강, 신체무결, 상상과 사유, 감정, 실천이성, 관계, 다른 종, 놀이, 환경통제 등이 포함됩니다.",
+        "e": "역량 접근법은 화폐적 부 자체를 인간의 역량으로 보지 않으며 생명, 건강, 실천이성, 환경통제 등 실질적 기능을 중시합니다. [워크북 15장]"
+    },
+    {
+        "type": "보충",
+        "q": "역량 접근법에서 인간을 대하는 가장 근본적인 철학적 관점은? [교재 15장 15.2절]",
+        "o": ["인간을 국가 경제 성장을 위한 단순한 생산 수단으로 간주한다.", "인간을 수단이 아닌 존엄한 목적 그 자체로 대우한다.", "인간의 가치는 오직 시장 가격과 연봉에 의해서만 결정된다.", "인간은 생물학적 유전자에 의해서만 지배되는 기계적 존재이다."],
+        "a": 1,
+        "h": "칸트의 정언명령과 일맥상통하며, 개인을 도구화하지 않는 목적론적 윤리입니다.",
+        "e": "역량 접근법은 인간을 어떤 제도나 성장의 수단이 아니라 삶을 살아가는 목적 그 자체로 존중합니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "역량 접근법이 '인간다운 삶의 기본적 조건'을 보장하는 장치로서 사회복지를 바라보는 시각은? [교재 15장 15.2절]",
+        "o": ["교육, 건강, 생존 조건의 보장은 개인이 타고난 역량을 발휘할 수 있게 하는 필수적 토대이다.", "사회복지는 개인의 나태함을 조장하여 역량을 퇴화시키는 장애물이다.", "사회복지는 오직 경제 불황기에만 한시적으로 제공되는 응급 처치이다.", "사회복지 혜택은 우수한 능력을 입증한 엘리트에게만 선별 지급되어야 한다."],
+        "a": 0,
+        "h": "교육권, 건강권, 주거권 등은 역량을 꽃피우기 위한 필수 사회적 조건입니다.",
+        "e": "사회복지는 인간이 자신의 고유한 역량을 온전히 발현할 수 있도록 사회적 조건을 만들어 주는 제도적 토대입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "누스바움이 제시한 10대 중심 역량 중 '폭력에 대한 두려움 없이 안전하게 이동할 수 있는 권리'를 포괄하는 역량은? [교재 15장 15.2절]",
+        "o": ["신체적 무결 (Bodily Integrity)", "놀이 (Play)", "실천이성 (Practical Reason)", "다른 종과의 관계 (Other Species)"],
+        "a": 0,
+        "h": "신체에 대한 침해를 받지 않고 이동의 자유와 신체적 안전을 보장받는 역량입니다.",
+        "e": "신체적 무결은 폭력으로부터 안전할 권리, 신체적 침해를 받지 않고 자유롭게 이동할 수 있는 역량입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "누스바움의 10대 중심 역량 중 '선에 대한 구상을 형성하고 자기 삶을 비판적으로 계획할 수 있는 능력'은? [교재 15장 15.2절]",
+        "o": ["실천이성 (Practical Reason)", "감정 (Emotions)", "환경 통제 (Control over Environment)", "생명 (Life)"],
+        "a": 0,
+        "h": "이성을 바탕으로 도덕적 판단을 내리고 양심과 종교의 자유를 실천하는 역량입니다.",
+        "e": "실천이성은 개인이 무엇이 옳은 삶인가를 스스로 사유하고 삶의 방향을 비판적으로 계획하는 역량입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "소크라테스의 명제 '너 자신을 알라'가 문화다양성 사회에서 갖는 진정한 성찰적 의미는? [교재 15장 15.2절]",
+        "o": ["자신의 혈통과 가문의 우월함을 대내외에 과시하는 것", "자신이 모든 것을 다 알고 있지는 못하다는 '무지'를 겸허히 인정하는 것", "자신의 이기적 욕망을 극대화하기 위해 경쟁력을 키우는 것", "타인의 약점을 파악하여 공격의 수단으로 삼는 것"],
+        "a": 1,
+        "h": "내가 안다고 믿었던 편견을 깨고, 자신이 모른다는 사실을 자각하는 무지의 지(知)입니다.",
+        "e": "소크라테스의 자기성찰은 내가 모든 것을 알지 못한다는 무지를 자각함으로써 소수자와 타문화를 열린 마음으로 배울 준비를 하는 것입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "소크라테스가 대화 상대로 하여금 스스로 무지를 깨닫고 진리를 탐구하도록 유도했던 대화법은? [교재 15장 15.2절]",
+        "o": ["산파술 (산파 대화법)", "최면술", "웅변술", "주입식 교수법"],
+        "a": 0,
+        "h": "아이를 낳는 것을 돕는 산파처럼 진리를 낳도록 끊임없이 질문을 던지는 기법입니다.",
+        "e": "소크라테스는 질문을 통해 상대방이 자신의 무지를 고백하고 참된 지혜를 낳도록 돕는 산파술을 사용했습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "소크라테스가 재판 최후 변론에서 자신을 가리켜 사용한 '아테네의 등에' 비유가 주는 교훈은? [교재 15장 15.2절]",
+        "o": ["사회가 잘 굴러가고 있을 때라도 주류적 통념에 대한 비판적 대화와 문제 제기를 결코 멈춰서는 안 된다.", "귀찮은 비판자들은 사형에 처하여 사회 통합을 이루어야 한다.", "등에는 해충이므로 아테네 광장의 모든 곤충을 박멸해야 한다.", "권력자의 명령에 무조건 복종하여 사회의 안정을 도모해야 한다."],
+        "a": 0,
+        "h": "잠든 말(아테네 사회)을 깨우는 등에처럼 끊임없이 비판적 자극을 주어야 사회의 부패를 막을 수 있습니다.",
+        "e": "소크라테스는 주류사회의 통념과 권력에 대한 끊임없는 비판이야말로 사회의 도덕적 타락을 막는 생명선이라고 보았습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "소크라테스적 비판적 사고를 사회복지실천에 적용할 때 나타나는 태도의 변화는? [교재 15장 15.2절]",
+        "o": ["주류문화의 기준에 맞춰 이주민을 평가하고 훈계하는 관리자적 태도", "내가 안다는 오만에서 벗어나 주류사회의 배타적 제도를 비판적으로 성찰하는 태도", "복지관 이용자들에게 무조건적 순종을 강요하는 권위주의적 태도", "사회 구조적 모순을 외면하고 클라이언트 개인의 나태함만 탓하는 태도"],
+        "a": 1,
+        "h": "당연하게 여겼던 주류사회의 규칙과 제도 속에 차별적 기제가 숨어 있지 않은지 되돌아봅니다.",
+        "e": "소크라테스적 성찰은 복지 전문가가 가진 암묵적 편견과 제도적 배타성을 스스로 비판적으로 점검하게 합니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "누스바움이 말한 '세계시민성(Global Citizenship)'의 정의로 가장 정확한 것은? [교재 15장 15.2절]",
+        "o": ["인류 공동의 보편적 가치를 바탕으로 하는 초국가적인 소속감과 연대감", "특정 초강대국의 영토를 확장하려는 제국주의적 팽창 의식", "외국인 거주자에게 무조건 모든 세금을 면제해 주는 우대 특권", "자국 문화의 우수성을 전 세계에 전파하려는 문화 선교주의"],
+        "a": 0,
+        "h": "일국적 경계를 넘어 정치·경제·사회·환경적으로 상호 연결되어 있음을 자각하는 태도입니다.",
+        "e": "세계시민성은 보편적 인권과 가치 위에서 지역, 국가, 세계가 상호의존적으로 연결되어 있음을 인식하는 초국가적 연대감입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "마사 누스바움이 제안한 '서사적 상상력(Narrative Imagination)'의 개념과 기능은? [교재 15장 15.2절]",
+        "o": ["문학과 예술 매체를 통해 내가 직접 경험하지 못한 타인의 고통과 삶의 맥락을 깊이 공감하는 능력", "공상과학 소설을 읽으며 현실의 사회적 모순을 잊고 도피하는 능력", "역사적 사실을 조작하여 특정 정권의 정당성을 미화하는 기술", "외국어 어휘와 문법을 최단기에 암기해 내는 인지 능력"],
+        "a": 0,
+        "h": "타인의 고통을 관광객의 호기심으로 보지 않고 내 삶과 연결된 것으로 체감하게 하는 시적·문화적 감수성입니다.",
+        "e": "서사적 상상력은 문학, 시, 영화 등을 매개로 경험의 한계를 넘어 타인의 고통을 자기 일처럼 공감하게 돕습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "마사 누스바움이 서사 예술(문학, 시, 영화 등)의 힘에 대해 강조한 명제로 옳은 것은? [교재 15장 15.2절]",
+        "o": ["서사 예술은 타인의 삶을 관광객의 가벼운 관심을 넘어, 참여와 공감 어린 이해를 바탕으로 우리 사회를 분노하는 마음으로 바라보게 한다.", "서사 예술은 대중에게 최면을 걸어 현실의 고통에 순응하게 만든다.", "서사 예술은 부유한 귀족들만의 오락이므로 대중에게는 유해하다.", "서사 예술은 모든 도덕적 감정을 메마르게 하는 도구이다."],
+        "a": 0,
+        "h": "관광객처럼 구경하는 시선을 깨뜨리고 구조적 모순에 분노하며 연대하게 만듭니다.",
+        "e": "누스바움은 서사 예술이 타인의 아픔에 대한 깊은 공감과 함께 부정의한 현실을 거부하는 비판적 참여를 촉발한다고 역설했습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "유네스코(UNESCO)가 제시한 세계시민교육의 3대 핵심 영역에 해당하지 않는 것은? [강의요약]",
+        "o": ["경제적 영역", "사회·정서적 영역", "인지적 영역", "행동적 영역"],
+        "a": 0,
+        "h": "인지적, 사회·정서적, 행동적 영역 3가지로 범주화됩니다.",
+        "e": "유네스코의 세계시민교육 핵심 영역은 인지적 영역, 사회·정서적 영역, 행동적 영역입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "유네스코 세계시민교육의 핵심 영역 중 차이와 다양성에 대한 존중, 연대 및 공감, 인류애 함양과 관련된 영역은? [워크북 15장]",
+        "o": ["경제적 영역", "사회·정서적 영역", "인지적 영역", "행동적 영역"],
+        "a": 1,
+        "h": "타인과 감정적 유대를 맺고 책임을 공유하는 영역입니다.",
+        "e": "사회·정서적 영역은 다양성 존중, 공감, 인류애 함양을 목표로 하는 핵심 교육 영역입니다. [워크북 15장]"
+    },
+    {
+        "type": "보충",
+        "q": "유네스코 세계시민교육의 '인지적 영역'이 목표로 하는 구체적 학습 내용은? [교재 15장 15.2절]",
+        "o": ["지역·국가·세계의 이슈와 다양한 사람들 간의 상호연계성 및 상호의존성에 대한 지식, 이해, 비판적 사고 습득", "세계 시장에서 고수익을 올릴 수 있는 주식 투자 및 외환 거래 기법 습득", "특정 강대국의 국익을 극대화하기 위한 비밀 첩보 분석 훈련", "국경을 무력으로 폐쇄하기 위한 군사 전략 기술 습득"],
+        "a": 0,
+        "h": "지구촌 이슈의 상호연계성을 꿰뚫어 보는 지식과 비판적 사고력입니다.",
+        "e": "인지적 영역은 글로벌 이슈와 사람들의 상호연계성에 대한 깊이 있는 이해와 비판적 사고를 기르는 데 중점을 둡니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "유네스코 세계시민교육의 '행동적 영역'이 추구하는 궁극적 지향점은? [교재 15장 15.2절]",
+        "o": ["더 평화롭고 지속 가능한 세상을 위해 지역·국가·세계적 차원에서 효과적이고 책임감 있게 행동하는 것", "자신의 이기적 안락만을 위해 모든 사회적 활동을 중단하고 은둔하는 것", "소수자 집단을 통제하기 위해 처벌 규정을 강화하는 것", "타국에 대한 군사적 개입을 적극 주동하는 것"],
+        "a": 0,
+        "h": "인식과 감정을 넘어 실천과 행동을 통해 세상을 바꾸는 영역입니다.",
+        "e": "행동적 영역은 평화롭고 지속 가능한 지구촌을 만들기 위해 주체적이고 책임감 있게 실천하는 단계입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "세계시민교육의 인지적 영역인 '나를 돌아봄'에서 성찰해야 할 '국민국가 이데올로기'의 한계는? [교재 15장 15.2절]",
+        "o": ["특정 국가의 시민권(멤버십 카드) 소지자만 권리를 누릴 수 있다는 배타적 폐쇄성", "국가가 모든 국민에게 평생 무상 주택을 지급하는 복지 과잉", "모든 국민이 세계시민권을 자동으로 가지고 태어난다는 착각", "국경이 완전히 소멸되어 국가 안보가 위태로워진다는 점"],
+        "a": 0,
+        "h": "멤버십 카드가 없다는 이유로 소수자의 인간다운 기본권을 박탈하는 일국적 사고입니다.",
+        "e": "인지적 영역은 멤버십 카드(시민권) 소지자에게만 권리를 제한하는 배타적 일국적 사고를 극복하고 보편적 인권으로 성찰을 넓힙니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "류은숙(2009)의 『인권을 외치다』 및 교재 15강 강의록에서 '여권(Passport)'과 '멤버십 카드' 비유가 폭로하는 진실은? [15강 강의록]",
+        "o": ["국민국가 체제에서는 국가가 발급한 멤버십이 없는 난민이나 미등록자는 권리 없는 존재로 전락한다는 점", "여권만 있으면 전 세계 어디서나 무상으로 주택을 분양받을 수 있다는 점", "멤버십 카드가 없어도 국제법상 모든 선거권이 보장된다는 점", "여권은 단순한 관광용 소품에 불과하다는 점"],
+        "a": 0,
+        "h": "국민국가 멤버십이 인간의 존엄성보다 우위에 놓이는 현실의 비극을 비판합니다.",
+        "e": "여권과 멤버십 카드는 국가라는 배타적 울타리가 공인한 자에게만 권리를 주는 국민국가 이데올로기의 모순을 상징합니다. [15강 강의록]"
+    },
+    {
+        "type": "보충",
+        "q": "세계시민교육의 사회·정서적 영역인 '주위를 둘러봄'이 요구하는 감정의 대전환은? [교재 15장 15.2절]",
+        "o": ["시혜와 동정에 머무는 '연민'을 넘어, 구조적 불의에 분노하고 함께하는 '공감과 연대'로의 전환", "소수자의 고통을 외면하고 내 삶의 안전에만 안도하는 것", "외국인에 대한 막연한 두려움을 키워 방범 장치를 강화하는 것", "타인의 고통을 돈으로 환산하여 보상하고 관계를 끊는 것"],
+        "a": 0,
+        "h": "연민은 나의 무고함을 즐길 뿐이지만, 공감과 연대는 사회 구조적 부정의를 직시하게 합니다.",
+        "e": "사회·정서적 영역은 일방적 시혜나 연민을 넘어 불의에 함께 분노하고 평등하게 연대하는 감정을 지향합니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "15강 강의록의 '동화주의 vs 다문화주의 비교'에서 '갈등 해결 방식'의 차이로 옳은 것은? [15강 강의록]",
+        "o": ["동화주의는 완전한 동화를 통해 해결하려 하고, 다문화주의는 완전한 참여를 통해 해결하려 한다.", "동화주의는 소수자에게 자치권을 부여하고, 다문화주의는 소수자를 강제 추방한다.", "동화주의는 무력 충돌을 조장하고, 다문화주의는 침묵을 강요한다.", "두 관점 모두 소수자를 주류사회에서 완전 격리하는 것을 목표로 한다."],
+        "a": 0,
+        "h": "주류 문화로 흡수시켜 없애려는 방식과 동등한 권리로 참여시키는 방식의 대립입니다.",
+        "e": "동화주의는 갈등의 원인을 다름에서 찾아 완전한 동화를 추구하지만, 다문화주의는 동등한 시민적 참여를 통해 공존을 이룹니다. [15강 강의록]"
+    },
+    {
+        "type": "보충",
+        "q": "15강 강의록의 관점에서 '연민(동정)'과 '공감'이 타인의 고통을 관찰하는 층위의 차이는? [15강 강의록]",
+        "o": ["연민은 개인의 슬픔(텍스트)만 보지만, 공감은 사회적 구조와 권력관계(콘텍스트)를 본다.", "연민은 권력관계를 분석하지만, 공감은 개인의 도덕성만 탓한다.", "연민과 공감은 둘 다 개인의 운명론적 비극으로만 치부한다.", "연민은 행동을 낳지만 공감은 무기력한 슬픔에 그친다."],
+        "a": 0,
+        "h": "표면적인 눈물(text)을 보느냐, 그 눈물을 흘리게 만든 사회구조(context)를 보느냐의 차이입니다.",
+        "e": "연민은 개인적 차원의 텍스트와 슬픔에 주목하지만, 공감은 불의를 낳는 사회적 콘텍스트와 불평등한 권력관계를 통찰합니다. [15강 강의록]"
+    },
+    {
+        "type": "보충",
+        "q": "15강 강의록에서 동화주의와 다문화주의의 '평등 개념'을 바르게 대비한 것은? [15강 강의록]",
+        "o": ["동화주의는 형식적인 '기회의 평등'을 강조하고, 다문화주의는 실질적인 '결과의 평등'을 강조한다.", "동화주의는 결과의 평등을 중시하고, 다문화주의는 기회의 평등을 거부한다.", "동화주의는 절대적 평등을 지향하고, 다문화주의는 신분제적 불평등을 지지한다.", "두 모형 모두 어떠한 형태의 평등도 인정하지 않는다."],
+        "a": 0,
+        "h": "형식적으로 기회만 열어두고 동화를 강요하는가, 실질적 격차를 줄이는 결과의 평등을 지향하는가입니다.",
+        "e": "동화주의는 형식적 기회의 평등에 머물러 소수자를 배제하기 쉽지만, 다문화주의는 실질적 권리를 보장하는 결과의 평등을 지향합니다. [15강 강의록]"
+    },
+    {
+        "type": "보충",
+        "q": "세계시민교육의 행동적 영역인 '우리를 만들어 봄'에서 추구하는 인간상의 도약은? [교재 15장 15.2절]",
+        "o": ["이기적 밥벌이에 갇힌 '생존의 인간'에서 세상을 바꾸는 '실존의 정치적 인간'으로의 전환", "국가의 처분만 바라는 '수동적 의존 인간'으로의 퇴행", "오직 시장의 경제적 논리에만 순응하는 '호모 에코노미쿠스'로의 완성", "타인에 대한 관심을 완전히 끊고 혼자 살아가는 '고립된 인간'으로의 전환"],
+        "a": 0,
+        "h": "개인적 생존에 머물지 않고 동료 시민들과 함께 사회적 정의를 실천하는 정치적 주체입니다.",
+        "e": "행동적 영역은 개인적 생존에 급급하던 인간이 교육과 실천을 통해 공동체를 바꾸는 실존적 정치적 주체로 도약하는 것입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "교재에서 세계시민으로서 서사적 상상력을 훈련하고 실천을 모색하는 '행동의 최소 단위'로 제시된 것은? [교재 15장 15.2절]",
+        "o": ["학습 동아리", "주식회사 이사회", "비밀 결사 조직", "관변 시민단체"],
+        "a": 0,
+        "h": "마을과 지역사회에서 책, 영화, 사회적 이슈를 매개로 토론하고 연대하는 소단위 모임입니다.",
+        "e": "실존적 정치적 인간들이 모여 세상을 읽고 서사적 상상력을 키워나가는 최소 실천 단위는 풀뿌리 학습 동아리입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "수전 손택(Susan Sontag)이 『타인의 고통』에서 '연민(Compassion)'을 신랄하게 비판한 본질적 이유는? [교재 15장 15.2절]",
+        "o": ["연민을 느끼는 한 우리는 자신이 그 고통을 유발한 원인에 연루되어 있지 않다는 무고함과 결백함을 즐기기 때문", "연민을 느끼면 뇌 기능이 영구히 저하되기 때문", "연민은 오직 법적 처벌을 받아야 할 범죄이기 때문", "연민은 정부 재정을 낭비하는 주범이기 때문"],
+        "a": 0,
+        "h": "특권을 누리는 나와 고통받는 타인이 같은 지도 위에 존재하며 서로 연결되어 있음을 회피하게 만듭니다.",
+        "e": "손택은 연민이 행동으로 이어지지 않으면 나의 무고함만 입증하는 알리바이가 되므로 고통의 연루성을 자각해야 한다고 비판했습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "수전 손택이 제시한 '연민만을 베풀기를 그만두고 우리가 직면해야 할 참된 과제'는? [교재 15장 15.2절]",
+        "o": ["특권을 누리는 우리와 고통받는 그들이 똑같은 지도상에 존재하며, 우리의 특권이 그들의 고통과 연결되어 있음을 숙고하는 것", "타국의 전쟁과 재난 뉴스를 일체 보지 않고 차단하는 것", "모든 난민에게 무조건 거액의 현금을 송금하고 잊어버리는 것", "고통받는 사람들을 다른 행성으로 이주시키는 것"],
+        "a": 0,
+        "h": "안락한 우리의 삶이 지구 저편 타자의 눈물과 구조적으로 연결되어 있음을 성찰하는 것입니다.",
+        "e": "손택은 특권을 누리는 나와 고통받는 이들의 구조적 연루성을 자각하고 실질적인 연대와 행동으로 나아갈 것을 촉구했습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2020년 그리스 난민캠프 화재 참사 당시 독일 시민들이 들었던 구호 'No Human Being Is Illegal'의 참뜻은? [교재 15장 15.2절]",
+        "o": ["어떤 인간도 존재 자체로 불법일 수 없으며, 인간을 불법이라 명명하는 것 자체가 비인간적인 폭력이다.", "모든 범죄자의 사법적 책임을 전면 면제해야 한다.", "국가 간의 모든 출입국 심사를 영구히 폐지해야 한다.", "외국인에게만 국가의 모든 공직을 개방해야 한다."],
+        "a": 0,
+        "h": "행위의 위법성을 넘어 인간 존재 자체에 '불법'이라는 낙인을 찍는 폭력성을 고발합니다.",
+        "e": "이 구호는 제도적 미등록 상태를 이유로 인간의 존엄한 존재 자체를 '불법'으로 규정하는 비인간성을 고발합니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "노벨평화상 수상자 엘리 위젤(E. Wiesel)이 '불법인 인간(Illegal human)'이라는 표현을 '용어의 모순'이라고 비판한 이유는? [교재 15장 15.2절]",
+        "o": ["인간은 뚱뚱할 수도 날씬할 수도, 옳을 수도 그를 수도 있지만, 어떻게 인간이라는 존재 자체가 불법일 수 있겠는가", "불법이라는 단어가 문법적으로 형용사가 될 수 없기 때문", "모든 인간은 태어날 때부터 변호사 자격을 갖기 때문", "국제연합 헌장에 '불법'이라는 단어가 아예 존재하지 않기 때문"],
+        "a": 0,
+        "h": "인간의 다양한 속성 중 존재 자체를 불법으로 규정하는 것은 논리적 모순이자 폭력입니다.",
+        "e": "엘리 위젤은 인간 존재 자체를 불법으로 낙인찍는 것은 언어도단이며 인간성을 부정하는 위험한 발상이라고 비판했습니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "15강 강의록에서 성서 속 마리아와 마르타 자매 이야기에서 착안하여 명명한 '마리다 사회복지사'의 뜻은? [15강 강의록]",
+        "o": ["마르고 닳도록 일만 하지 않고, 실천의 참된 본질과 '의미'를 성찰하며 행하는 프락시스형 사회복지사", "복지관 사무실 안에서만 서류 행정 업무만 전담하는 공무원", "현장의 실천을 철저히 거부하고 이론 연구만 고집하는 학자", "클라이언트의 요청을 무조건 거절하는 냉정한 상담가"],
+        "a": 0,
+        "h": "의미를 아는 마리아와 땀 흘려 일하는 마르타가 결합된 의미화된 실천(프락시스)의 모델입니다.",
+        "e": "마리다 사회복지사는 바쁜 현장 업무 속에서도 방향과 가치를 잃지 않고 비판적 성찰과 실천을 통합하는 이상적 전문가입니다. [15강 강의록]"
+    },
+    {
+        "type": "보충",
+        "q": "마리다 사회복지사가 추구하는 '프락시스(Praxis)'의 3단계 순환 과정은? [15강 강의록]",
+        "o": ["자각 (세계시민) → 학습 (세계시민의 세상읽기) → 실천 (의미화된 실천)", "명령 → 복종 → 처벌", "투입 → 산출 → 영리 추구", "방관 → 침묵 → 순응"],
+        "a": 0,
+        "h": "자신을 세계시민으로 자각하고, 세상을 비판적으로 읽으며, 의미 있는 실천을 행합니다.",
+        "e": "프락시스는 세계시민으로서의 정체성 자각, 비판적 세상읽기 학습, 그리고 구조를 바꾸는 의미화된 실천으로 완성됩니다. [15강 강의록]"
+    },
+    {
+        "type": "강의요약",
+        "q": "다문화 정치의 삼각형 요소 중 인간답게 살 권리인 시민권과 인권을 제도적으로 보장하는 '문화다양성 사회를 설계하는 도면'에 해당하는 것은? [강의요약]",
+        "o": ["공감", "연대", "제도화", "시장화"],
+        "a": 2,
+        "h": "공감과 연대의 힘을 모아 법률과 공적 제도로 완성하는 축입니다.",
+        "e": "제도화는 모든 인간이 권리와 인권을 누릴 수 있도록 법과 정책으로 설계하고 정착시키는 요소입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "다문화 정치의 삼각형 요소 중 문화다양성 사회를 실현하기 위해 요구되는 '조직된 시민의 세력'에 해당하는 것은? [워크북 15장]",
+        "o": ["공감", "연대", "제도화", "시장화"],
+        "a": 1,
+        "h": "공감을 공유한 시민들이 힘을 모아 변화를 이끌어내는 집단적 조직화입니다.",
+        "e": "연대는 문화다양성 사회를 현실화하기 위해 뜻을 같이하는 시민들이 조직화된 세력을 형성하는 것입니다. [워크북 15장]"
+    },
+    {
+        "type": "보충",
+        "q": "다문화 정치의 삼각형 중 '우리는 모두 인간이다'라는 인류애적 연대의 바탕이 되는 요소는? [교재 15장 15.2절]",
+        "o": ["공감", "제도화", "자본 축적", "시장화"],
+        "a": 0,
+        "h": "다문화 정치를 가동시키는 가장 첫 번째 감정적·윤리적 토대입니다.",
+        "e": "공감은 너와 내가 같은 인간이라는 일체감과 인류애를 바탕으로 다문화 정치를 출발시키는 기초입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "교재의 '다문화 정치의 삼각형' 도식의 한가운데에 위치한 주체적 존재는? [교재 15장 15.2절]",
+        "o": ["국가의 지시만 기다리는 수동적 수혜자", "자기 목소리로 공동체에 참여하는 시민", "이윤 극대화에 몰두하는 다국적 자본가", "선거철에만 동원되는 무기력한 유권자"],
+        "a": 1,
+        "h": "스스로의 목소리를 당당하게 내며 다문화 정치를 이끌어가는 능동적 주체입니다.",
+        "e": "다문화 정치는 자기 목소리로 공동체에 당당히 참여하는 성숙한 시민들의 힘으로 가동됩니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "다문화 정치에서 공감과 연대가 궁극적으로 도달해야 할 최종 목적지는? [교재 15장 15.2절]",
+        "o": ["특정 종교 집단의 정권 장악", "모든 인간이 권리와 인권을 누릴 수 있는 법과 정책의 '제도화'", "시민사회 단체의 영구적인 후원금 모금", "국가 간의 군사적 동맹 강화"],
+        "a": 1,
+        "h": "일회성 자선에 그치지 않고 지속 가능한 법적 권리와 인권 보장 체계를 세웁니다.",
+        "e": "다문화 정치는 공감과 연대의 힘을 모아 모든 인간이 인간다운 삶을 누릴 수 있는 권리를 사회 제도로 확립(제도화)하는 것입니다. [교재 15장 15.2절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '가치공동체(연대)' 관점에서 문화다양성 사회가 지향해야 할 연대의 성격은? [2025 출제/교재 15장 15.2절]",
+        "o": ["혈통과 국적의 한계를 넘어 보편적 인권과 평화라는 가치를 중심으로 결속하는 세계시민적 연대", "내국인의 경제적 밥그릇을 지키기 위한 배타적 이익 집단 결성", "특정 종교 신자들끼리만 결속하는 폐쇄적 종교 결사", "외국인을 감시하고 신고하기 위한 밀고 네트워크"],
+        "a": 0,
+        "h": "인류애와 인권, 평화라는 보편적 가치를 공유하며 이루어지는 대등한 결속입니다.",
+        "e": "가치공동체 연대는 협소한 민족이나 국적을 넘어 인권과 평화의 가치를 공유하는 세계시민적 공존을 지향합니다. [2025 출제]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '차별적 배제모델'과 '다문화주의 모델'을 15강 관점에서 대비한 설명으로 옳은 것은? [2025 출제/교재 15장 15.2절]",
+        "o": ["차별적 배제는 소수자를 도구화하고 배제하지만, 다문화주의는 차이를 인정하며 권리를 제도화하고 동등한 참여를 보장한다.", "차별적 배제는 소수자의 문화를 우대하고, 다문화주의는 소수자를 강제 추방한다.", "두 모델은 동일한 정책 목표를 가지며 용어만 다를 뿐이다.", "차별적 배제모델이 문화다양성 사회의 최종 이상향이다."],
+        "a": 0,
+        "h": "소수자를 노동력으로만 쓰고 내치는 모델과 동등한 사회구성원으로 인정하는 모델의 차이입니다.",
+        "e": "차별적 배제모델의 한계를 극복하고 차이를 인정하며 공존하는 다문화주의 모델로 전환해야 합니다. [2025 출제]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '성원권(Membership)'과 관련하여 15강이 제시하는 세계시민적 실천 과제는? [2025 출제/교재 15장 15.2절]",
+        "o": ["국민국가의 배타적 시민권(멤버십) 장벽을 넘어, 국경 밖 이웃과 소수자에게도 동등한 '권리를 가질 권리'를 보장하는 것", "외국인의 성원권을 박탈하여 강제 추방하는 것", "성원권을 화폐로 환산하여 시장에서 사고파는 것", "모든 사회복지시설을 폐쇄하고 개인에게 생존 책임을 전가하는 것"],
+        "a": 0,
+        "h": "국경선 안의 국민만을 성원으로 보던 편협함을 넘어 세계시민적 성원권을 상상해야 합니다.",
+        "e": "15장은 국민국가의 국경을 넘어 모든 인간에게 '권리를 가질 권리'와 성원권을 보장하는 세계시민적 연대를 요청합니다. [2025 출제]"
+    },
+    {
+        "type": "보충",
+        "q": "15강의 전체 결론으로, 문화다양성 사회 속 사회복지사가 걸어가야 할 '새로운 길'은? [교재 15장 15.2절]",
+        "o": ["세계시민의 관점으로 세상을 읽고, 연민을 넘어 공감과 연대로써 인간의 권리를 제도화하는 마리다 사회복지사의 길", "주류사회의 기득권을 수호하고 소수자의 입을 틀어막는 순응의 길", "복지관 사무실 안에서만 머물며 행정 실적만 채우는 안주의 길", "시장 경쟁에서 탈락한 사람들을 게으르다고 비난하는 냉소의 길"],
+        "a": 0,
+        "h": "세계시민으로의 자각, 비판적 세상읽기, 다문화 정치를 통한 프락시스의 실천입니다.",
+        "e": "사회복지사는 자신을 세계시민으로 자각하고 공감과 연대를 통해 차별 없는 사회를 제도화하는 능동적 실천가가 되어야 합니다. [교재 15장 15.2절]"
+        }
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var allQuestions = [];   // 검사를 통과한 전체 문제
+    var questions = [];      // 지금 풀고 있는 문제 묶음(전체 또는 틀린 문제)
+    var curIdx = 0;
+    var wrongCount = 0;      // 현재 문제에서 틀린 횟수
+    var correctFirst = 0;    // 이번 회차에서 한 번에 맞힌 문제 수
+    var missed = [];         // 이번 회차에서 한 번이라도 틀린 문제
+
+    document.title = '사회복지와 문화다양성 퀴즈 [제' + LECTURE.no + '장]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '장: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        allQuestions = list;
+        document.getElementById('problem-screen').style.display = 'none';
+        beginRound(list);
+    }
+
+    // 한 회차 시작: 전체 문제 또는 틀린 문제만 받아서 처음부터 진행
+    function beginRound(list) {
+        questions = list;
+        curIdx = 0;
+        correctFirst = 0;
+        missed = [];
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        updateScore();
+        window.scrollTo(0, 0);
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (allQuestions.indexOf(q) + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            if (wrongCount === 0) { correctFirst++; updateScore(); }
+            showExplanation();
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) missed.push(q);
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 풀던 중에 누르면 한 번 물어봅니다. (묻지 않으려면 if 문 세 줄을 지우세요)
+    function goList() {
+        if (curIdx > 0 && !confirm('퀴즈를 그만하고 목록으로 갈까요?\n지금까지 푼 기록은 저장되지 않아요.')) return;
+        location.href = 'index.html';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    /* ---------- 점수와 다시 풀기 ---------- */
+    // 한 번에 맞힌 문제만 점수로 셉니다. (힌트를 본 뒤 맞히면 점수에 넣지 않아요)
+    function updateScore() {
+        document.getElementById('score-text').textContent = '한 번에 맞힌 문제 ' + correctFirst + '개';
+    }
+
+    function showResult() {
+        var total = questions.length;
+        var score = Math.round(correctFirst / total * 100);
+        var isRetry = total < allQuestions.length;
+
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        document.getElementById('result-title').textContent = isRetry ? '🔁 틀린 문제 복습을 마쳤습니다!' : '🎊 학습을 마쳤습니다!';
+        document.getElementById('result-score').textContent = score + '점';
+        document.getElementById('result-detail').textContent =
+            (isRetry ? '복습한 ' : '전체 ') + total + '문제 중 한 번에 맞힌 문제 ' + correctFirst + '개 (100점 만점)';
+
+        var msg;
+        if (score >= 90) msg = '진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        else if (score >= 70) msg = '잘하고 계세요! 틀린 문제만 한 번 더 풀면 더 단단해져요.';
+        else msg = '괜찮아요. 틀린 문제를 해설과 함께 다시 풀어 보면 금방 늘어요.';
+        document.getElementById('result-msg').textContent = msg;
+
+        var details = document.getElementById('missed-details');
+        var list = document.getElementById('missed-list');
+        list.innerHTML = '';
+        missed.forEach(function (m) {
+            var li = document.createElement('li');
+            li.value = allQuestions.indexOf(m) + 1;
+            li.textContent = m.q;
+            list.appendChild(li);
+        });
+        details.open = false;
+        details.style.display = missed.length ? 'block' : 'none';
+        document.getElementById('missed-summary').textContent = '이번에 틀린 문제 ' + missed.length + '개 보기';
+
+        var retryBtn = document.getElementById('retry-missed-btn');
+        retryBtn.textContent = '❌ 틀린 문제만 다시 풀기 (' + missed.length + '문제)';
+        retryBtn.style.display = missed.length ? 'block' : 'none';
+
+        window.scrollTo(0, 0);
+    }
+
+    function retryAll() { beginRound(allQuestions); }
+    function retryMissed() { if (missed.length) beginRound(missed.slice()); }
+
+    init();
+</script>
+</body>
+</html>

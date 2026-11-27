@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* 눈이 편한 차분한 초록 계열 (index.html의 플래시카드 색과 맞춤) */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #2f7d5b 0%, #1b4332 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f0f7f2; color: #1b4332; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #cfe8d8; color: #1b4332; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #1f6b46; background: #e3f1e8; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #1f6b46; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #2e7d5b; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 3, title: "문화다양성의 사회와 문화적 역량" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 스토아 학파가 제시한 인간 평등의 철학적 토대는? [강의요약]", "a": "인간은 누구나 보편적 이성을 지닌 존재이므로 신분이나 출신에 상관없이 평등하며 자연법에 따라야 한다는 사상입니다."},
+    {"q": "★★★ 기독교 전통의 '일곱 가지 자선 행위' 중 이방인과 관련된 덕목은? [교재 3장 3.1절]", "a": "나그네를 따뜻이 맞아들이는 행위(환대)이며, 낯선 자를 배척하지 않고 이웃으로 사랑하라는 가르침입니다."},
+    {"q": "★★☆ 불교에서 인간과 만물의 평등을 나타내는 용어 두 가지는? [교재 3장 3.1절]", "a": "만법의 평등한 진리를 깨달은 부처를 뜻하는 '평등각'과 공평하게 심판하는 염라대왕을 일컫는 '평등왕'입니다."},
+    {"q": "★★★ 허버트 스펜서의 '사회진화론'이 비판받는 결정적 이유는? [워크북 3장]", "a": "생물학적 적자생존과 약육강식 논리를 인간 사회에 적용하여 제국주의적 식민 지배와 인종차별을 정당화했기 때문입니다."},
+    {"q": "★★★ 칸트가 영구평화론에서 규정한 '환대의 권리'의 자연법적 근거는? [워크북 3장]", "a": "인류가 둥근 지구 표면을 공동으로 소유하고 있으므로, 낯선 땅에 도착했을 때 적으로 대우받지 않을 권리가 있다는 것입니다."},
+    {"q": "★★☆ 칸트의 영구평화를 위한 '예비조항 2'의 내용은? [워크북 3장]", "a": "어떠한 독립국가도 상속, 교환, 매매, 증여를 통해 다른 국가의 소유로 전락될 수 없다는 원칙입니다."},
+    {"q": "★★☆ 칸트의 영구평화를 위한 '예비조항 3'에서 요구한 군사적 조치는? [교재 3장 3.1절]", "a": "상비군은 상호 군비 경쟁과 침략 전쟁을 유발하므로 조만간 완전히 폐지되어야 한다는 것입니다."},
+    {"q": "★☆☆ 칸트의 '예비조항 6'에서 금지한 비도덕적 적대 행위들은? [교재 3장 3.1절]", "a": "장래의 평화 시기에 상호 신뢰를 파괴하는 암살자·독살자 고용, 항복조약 파기, 적국 내 반역 선동 등입니다."},
+    {"q": "★★★ 칸트가 제시한 영구평화를 위한 '확정조항 3가지'는? [강의요약]", "a": "모든 국가의 공화정체 체제, 자유로운 국가들의 평화연방체제, 그리고 보편적 우호(환대)의 조건에 국한된 세계시민법입니다."},
+    {"q": "★★★ 칸트의 도덕 철학에서 정의하는 '세계 공동체'의 본질은? [교재 3장 3.1절]", "a": "모든 인간이 다른 목적을 위한 단순한 수단이나 도구가 아니라, 존재 자체만으로 목적이 되는 공동체입니다."},
+    {"q": "★★★ 1948년 세계인권선언문 제1조의 핵심 천명 내용은? [교재 3장 3.1절]", "a": "'모든 사람은 태어나면서부터 자유롭고, 존엄과 권리에 있어 평등하다'는 보편적 천부인권의 선언입니다."},
+    {"q": "★★☆ 세계인권선언문 제2조가 금지하는 차별의 범주는? [교재 3장 3.1절]", "a": "인종, 피부색, 성, 언어, 종교, 정치적 견해, 출신, 재산 등 어떠한 구별도 없이 모든 권리를 향유한다는 것입니다."},
+    {"q": "★★★ T. H. 마셜의 시민권 발달 3단계와 각 세기별 권리는? [교재 3장 3.1절]", "a": "18세기의 공민권(자유권), 19세기의 참정권(정치권), 20세기의 사회권(복지권)으로 점차 확대되었습니다."},
+    {"q": "★★☆ 마셜이 제시한 18세기 '공민권(자유권)'의 핵심 요소는? [교재 3장 3.1절]", "a": "신체의 자유, 언론·출판·사상의 자유, 신앙의 자유, 사유재산권 및 계약의 자유, 그리고 법 앞의 평등입니다."},
+    {"q": "★★☆ 마셜이 제시한 19세기 '참정권' 획득의 역사적 배경은? [교재 3장 3.1절]", "a": "영국의 차티스트 운동 등 노동 계급의 참정권 확대 투쟁을 통해 보통선거권과 피선거권을 쟁취한 것입니다."},
+    {"q": "★★★ 마셜이 제시한 20세기 '사회권'의 본질적 목표는? [교재 3장 3.1절]", "a": "자본주의 시장 경제의 불평등을 완화하고, 국가 제도를 통해 모든 시민에게 인간다운 삶과 사회적 안녕을 보장하는 것입니다."},
+    {"q": "★★☆ 문화다양성이 지향하는 '관심 원의 확장' 최종 도달점은? [교재 3장 3.1절]", "a": "나와 가족(천륜)에서 이웃과 국가(시민권)를 넘어, 지구촌 모든 인류를 세계시민으로서 환대하고 인권을 보장하는 것입니다."},
+    {"q": "★★★ 공리주의적 관점에 기반한 '조건적 환대'의 문제점은? [교재 3장 3.2절]", "a": "이주민이 사회에 이익과 행복을 가져다줄 때만 선별적으로 수용하여, 인간 존엄성을 경제적 효율성의 수단으로 전락시킵니다."},
+    {"q": "★★☆ '이주 노동자는 세금을 내지 않는다'는 오해를 반박하는 구체적 통계는? [교재 3장 3.2절]", "a": "2017년 기준 55만 8천 명의 이주 노동자가 7,707억 원의 근로소득세를 성실히 납부하였으며 국내 소비도 활발합니다."},
+    {"q": "★★★ 스위스 작가 막스 프리슈의 '우리는 이탈리아 사람이다'에 나오는 명언은? [교재 3장 3.2절]", "a": "'우리는 노동자를 불렀지만, 사람이 왔다'이며, 이주민을 단순한 생산 도구로 취급하는 자본의 비정함을 고발합니다."},
+    {"q": "★★☆ 1970년대 파독 간호사들이 독일 정부의 강제 귀국에 맞서 벌인 상징적 저항은? [교재 3장 3.2절]", "a": "'우리는 상품이 아니다'라며 간호복 한쪽 소매를 자르고 서명 운동을 전개하여 체류 권리를 쟁취한 사건입니다."},
+    {"q": "★★☆ '이주 노동자가 한국인의 일자리를 빼앗는다'는 통념의 거짓을 보여주는 수치는? [교재 3장 3.2절]", "a": "중소기업 고용주의 90.6%가 '한국인 구직자를 구하지 못해서' 외국인 노동자를 고용한다고 응답한 점입니다."},
+    {"q": "★★☆ 외국인 노동자들이 주로 종사하는 사업장의 객관적 환경은? [교재 3장 3.2절]", "a": "내국인이 취업을 기피하는 30인 미만의 영세 제조업, 농축산업, 건설업 등 열악한 3D 업종에 집중되어 있습니다."},
+    {"q": "★★★ 경찰청 공식 통계로 입증된 국내 거주 외국인의 범죄율 진실은? [교재 3장 3.2절]", "a": "인구 10만 명당 피의자 수 기준으로 외국인 범죄율은 내국인 범죄율의 약 절반(1/2) 수준에 불과합니다."},
+    {"q": "★★☆ 마사 누스바움이 비판한 '성급한 추론'의 오류란? [교재 3장 3.2절]", "a": "소수 집단 일부의 범죄나 일탈을 침소봉대하여 그 집단 구성원 전체를 잠재적 범죄자로 낙인찍고 일반화하는 편견입니다."},
+    {"q": "★★☆ 한국 사회의 '단일민족·순혈주의' 신화를 반박하는 성씨 통계는? [교재 3장 3.2절]", "a": "우리나라 275개 성씨 중 신라·고려·조선을 거치며 유입된 귀화 성씨가 무려 136개(약 절반)에 달한다는 사실입니다."},
+    {"q": "★★☆ '이슬람은 무력으로 종교를 강요한다'는 편견에 대한 쿠란의 실제 가르침은? [교재 3장 3.2절]", "a": "경전 쿠란에 '종교에는 어떠한 강요도 없다'고 명시되어 있으며, 극단주의 테러는 교리를 정치적으로 왜곡한 결과입니다."},
+    {"q": "★★★ 현실 사회에서 이주민에 대한 혐오와 차별을 생산하는 3대 구조적 요인은? [교재 3장 3.2절]", "a": "지지층 결집을 노리는 '정치 권력', 저임금 노동 착취를 유지하려는 '자본', 그리고 비판적 성찰이 결여된 '악의 평범성'입니다."},
+    {"q": "★★☆ 정치학자 카스 무데가 지적한 '제4의 물결'의 의미는? [교재 3장 3.2절]", "a": "트럼프 등 현대 극우 포퓰리즘 정치인들이 이민자 혐오와 국경 장벽을 선동하여 대중을 결집하고 권력을 장악하는 현상입니다."},
+    {"q": "★★☆ 네팔 노동자 시집 '여기는 기계의 도시란다'의 시 '고용'이 드러낸 자본의 민낯은? [교재 3장 3.2절]", "a": "'일이 많으니 내일 죽으렴'이라는 표현처럼, 자본은 이주노동자의 생명과 존엄을 기계 소모품으로 취급한다는 점입니다."},
+    {"q": "★★★ 한나 아렌트가 밝힌 '악의 평범성(Banality of Evil)'의 본질은? [교재 3장 3.2절]", "a": "악은 특별한 광기에서 나오는 것이 아니라, 타인의 고통을 성찰하지 않고 조직의 명령을 맹종하는 '사유의 불능'에서 발생합니다."},
+    {"q": "★★★ 악의 평범성에 맞서 평범한 시민들이 일상에서 실천해야 할 대안은? [교재 3장 3.2절]", "a": "불의와 차별에 침묵하지 않고 서로 질문을 던지며 공감하고 행동하는 '선의 평범성'을 형성하는 것입니다."},
+    {"q": "★★★ 문화다양성 역량으로서 '다문화 정치'의 핵심 3요소는? [교재 3장 3.3절]", "a": "모든 인간이 평등하다는 '공감', 당사자들의 주체적 목소리를 모으는 '연대', 그리고 인권을 법으로 보장하는 '제도화'입니다."},
+    {"q": "★★★ 다문화 정치가 온정주의적 자선이나 시혜와 결정적으로 다른 점은? [강의요약]", "a": "동정의 대상을 만드는 시혜가 아니라, 모든 인간이 평등하다는 공감과 세계시민적 정체성을 바탕으로 당사자의 권리를 제도화하는 것입니다."},
+    {"q": "★★★ 다문화 정치에서 '연대'가 성공하기 위해 반드시 필요한 실천은? [교재 3장 3.3절]", "a": "취약한 개인이 고립되지 않고 대등한 힘을 발휘할 수 있도록 당사자들을 '조직화'하여 자기 목소리를 내게 하는 것입니다."},
+    {"q": "★★☆ 부산 이주민 센터의 이주여성이 학교의 차별을 이겨낸 힘의 원천은? [교재 3장 3.3절]", "a": "개인으로서의 호소가 아니라, 조직화된 이주민 여성 단체의 대표라는 '연대의 힘'을 보여주었기 때문입니다."},
+    {"q": "★★☆ 아고타 크리스토프의 소설 '문맹'에서 유럽인들의 동정을 비유한 표현은? [교재 3장 3.3절]", "a": "자신들에게 담배와 옷을 건네는 온정적 시혜가 마치 '동물원에 갇힌 짐승'을 구경하며 적선하는 것 같았다고 묘사했습니다."},
+    {"q": "★★☆ 소설 '문맹'에서 난민들이 동화와 통합에 도달하기 위해 마주하는 현실의 비유는? [교재 3장 3.3절]", "a": "언어와 문화의 장벽 속에서 수많은 이들이 끝내 건너지 못하고 메말라 쓰러지는 가혹한 '사막'에 비유했습니다."},
+    {"q": "★★★ 온정주의적 시혜가 문화다양성 실천에 초래하는 치명적 폐해는? [교재 3장 3.3절]", "a": "이주민을 무기력한 수혜자로 타자화하여 주체적 자립을 가로막고, 돕는 자와 도움받는 자의 불평등한 권력 위계를 고착화합니다."},
+    {"q": "★★☆ 문화다양성 교육이 단순한 '인성 교육'에 머물러서는 안 되는 이유는? [교재 3장 3.3절]", "a": "개인의 착한 마음씨만으로는 차별을 낳는 법과 경제 구조를 바꿀 수 없으므로, 연대와 제도화를 이끄는 '정치적 역량' 교육이어야 합니다."},
+    {"q": "★★☆ 다문화주의 모델과 동화주의 모델의 갈등 해결 방식 차이는? [교재 3장 3.3절]", "a": "동화주의는 주류 문화로의 일방적 흡수를 꾀하지만, 다문화주의는 동등한 시민권 보장과 능동적 참여를 통해 갈등을 해결합니다."},
+    {"q": "★★★ 차별적 배제 모델의 관점에서 이주 노동자를 규정하는 방식은? [교재 3장 3.2절]", "a": "영주권과 시민권을 원천 차단하고 오직 자본의 생산 비용을 낮추기 위한 일시적 기계 부품 같은 노동력으로만 대합니다."},
+    {"q": "★★★ 사회적 소수자(Minority)의 객관적 특성 중 '식별가능성'이란? [기말 기출]", "a": "외모, 피부색, 언어, 복장 등 신체적·문화적 특징이 주류 집단과 확연히 구분되어 쉽게 타자화되는 속성입니다."},
+    {"q": "★★☆ 주류 문화에 융합되지 않고 고유한 문화를 보존하며 대등하게 공존하는 양상은? [기말 기출]", "a": "문화 병존(Cultural Coexistence)이며, 일방적 흡수를 강요하는 문화 동화와 대비되는 개념입니다."},
+    {"q": "★★☆ 문화다양성 사회에서 '가치공동체(연대)'가 결속하는 근본 원리는? [교재 3장 3.3절]", "a": "폐쇄적인 혈통과 민족주의가 아니라, 인간의 존엄성과 평등이라는 가치에 공감하고 실천하는 사회적 연대입니다."},
+    {"q": "★☆☆ 칸트의 영구평화론이 지닌 현대적 의의는? [교재 3장 3.1절]", "a": "평화는 저절로 오는 것이 아니라 제도적 노력을 통해 만들어야 함을 밝혀, 국제연맹과 UN 창설의 철학적 모태가 되었습니다."},
+    {"q": "★★☆ '다문화 고부열전' 등 미디어에 투영된 시어머니의 동화주의적 오류는? [교재 3장 3.3절]", "a": "며느리의 모국 정체성을 존중하지 않고, 한국식 가풍과 식습관에 완전히 순응하는 것만을 정상 가족의 조건으로 강요한 점입니다."},
+    {"q": "★★★ 사회복지사가 견지해야 할 '3강(이상-성찰-상상)'의 실천적 통합 구조는? [교재 3장 3.3절]", "a": "인간은 평등하다는 '이상'을 품고, 차별과 혐오의 '현실을 성찰'하며, 다문화 정치(공감·연대·제도화)를 통해 대안 사회를 '상상'하고 실천하는 것입니다."},
+    {"q": "★★★ 세계시민주의적 사회복지 실천이 난민과 이주민을 대하는 확고한 원칙은? [교재 3장 3.1절]", "a": "국경과 국적의 유무와 상관없이, 모든 인간은 지구 표면의 거주자로서 온전한 인권과 존엄을 보장받을 권리가 있다는 것입니다."},
+    {"q": "★★★ 문화다양성 사회에서 사회복지사의 궁극적 사명과 역할은? [교재 3장 3.3절]", "a": "클라이언트를 주류 질서에 순응시키는 교정관이 아니라, 차별적 제도를 개혁하고 소수자가 자기 목소리를 내도록 돕는 옹호자입니다."}
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '장 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '장 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,120})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+    .header .score-text { margin-top: 6px; color: #166534; font-size: 1rem; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+    .result-score { margin: 6px 0 4px; font-size: 3.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .result-detail { margin: 0 0 10px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    #result-msg { margin: 0 0 18px; line-height: 1.6; word-break: keep-all; color: #14213d; font-weight: 600; }
+    .missed { text-align: left; margin: 0 0 18px; padding: 10px 16px; border: 1px solid #e0e7f1; border-radius: 10px; }
+    .missed summary { cursor: pointer; font-weight: 700; color: #14213d; padding: 4px 0; }
+    .missed ol { margin: 10px 0 4px; padding-left: 26px; font-size: 0.95rem; line-height: 1.55; word-break: keep-all; color: #2f3640; }
+    .missed li { margin-bottom: 8px; }
+
+    /* 문제 화면 아래의 목록으로 돌아가기 버튼 */
+    .list-btn { width: 100%; padding: 14px; margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: white; color: #14213d; font-family: inherit; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .list-btn:hover { background: #f3f6fa; }
+    .list-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+            <p id="score-text" class="score-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+
+        <button class="list-btn" type="button" onclick="goList()">🏠 목록으로 돌아가기</button>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2 id="result-title">🎊 학습을 마쳤습니다!</h2>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-detail" class="result-detail"></p>
+        <p id="result-msg"></p>
+        <details id="missed-details" class="missed">
+            <summary id="missed-summary"></summary>
+            <ol id="missed-list"></ol>
+        </details>
+        <button id="retry-missed-btn" class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="retryMissed()"></button>
+        <button class="result-btn" type="button" onclick="retryAll()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 10, title: "외국인 노동자 정책" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "교재",
+        "q": "하인리히 하이네의 시 '노예선'에서 화물선 관리인 민헤르 반 코에크가 주판을 튕기며 검은 상품(흑인 노예)을 통해 기대한 순이익률은? [교재 10장 10.1절]",
+        "o": ["100%", "300%", "500%", "800%"],
+        "a": 3,
+        "h": "반수만 살아남아도 엄청난 폭리를 취할 수 있다고 계산한 수치입니다.",
+        "e": "시 노예선에서 선박 관리인은 반수만 살아남아도 순이익이 800%는 될 것이라며 인간을 상품 취급하는 참상을 보여줍니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "16세기부터 시작된 유럽, 아프리카, 아메리카 간의 '삼각무역'에서 노동 이동이 발생한 구조는? [교재 10장 10.1절]",
+        "o": ["유럽의 공산품을 아프리카에 팔고, 흑인 노예를 사서 아메리카 플랜테이션 농장에 노동력으로 판매했다.", "아메리카의 원주민을 유럽으로 보내 공장 노동자로 고용했다.", "아프리카의 농산물을 유럽에 팔고 유럽 노동자를 아메리카로 이주시켰다.", "아시아의 향신료를 아프리카에 팔고 아프리카 노동자를 유럽으로 데려왔다."],
+        "a": 0,
+        "h": "유럽 공산품 - 아프리카 노예 구매 - 아메리카 대륙 노동력 판매 - 설탕 수입으로 이어지는 삼각 순환입니다.",
+        "e": "삼각무역은 유럽 공산품을 아프리카 상품과 노예로 바꾸고, 노예를 아메리카 플랜테이션에 팔아 설탕 등을 싣고 유럽으로 돌아오는 구조였습니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "1830년대부터 1882년 사이에 미국 건설업 등에 유입된 인도어 '날품팔이'에서 유래한 아시아계 계약 노동자를 부르던 명칭은? [교재 10장 10.1절]",
+        "o": ["루나(Luna)", "쿨리(Coolie)", "브라세로(Bracero)", "가스트아르바이터(Gastarbeiter)"],
+        "a": 1,
+        "h": "채무자에게 종속되어 노동자의 권리를 제대로 누리지 못했던 부자유한 채무 노동자입니다.",
+        "e": "쿨리는 날품팔이라는 의미로, 미국 등에 계약을 통해 이주한 인도인, 중국인 등 부자유한 채무 노동자를 지칭했습니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "노동 이동의 역사에서 '강제 이동'의 대표적 사례로 바르게 짝지어진 것은? [교재 10장 10.1절]",
+        "o": ["아메리카 대륙 노예무역 - 제2차 세계대전기 식민모국으로의 징용 노동자", "산업혁명기 유럽인의 미국 이민 - 현대 계절근로자", "현대 IT 전문직 이주 - 유학생 취업", "다국적기업 임원 파견 - 자유무역협정에 따른 상사 주재원"],
+        "a": 0,
+        "h": "국가나 자본의 강제력에 의해 의사와 무관하게 끌려간 역사적 이동입니다.",
+        "e": "1518~1864년의 노예무역과 제2차 세계대전기 식민지에서 식민모국으로 강제동원된 징용 노동자가 대표적인 강제 이동입니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "산업혁명과 의료 발달로 인구가 급증하면서 나타난 '자유 이동'의 특징에 해당하는 것은? [교재 10장 10.1절]",
+        "o": ["국가가 인구 유출을 막기 위해 국경을 영구 봉쇄했다.", "유럽 사회가 이민을 권장하며 단기 계약노동 및 주기적·계절적 이주 노동자를 받아들였다.", "모든 이주노동자에게 군복무 의무를 강제 부과했다.", "노예선 무역이 사상 최대 규모로 팽창했다."],
+        "a": 1,
+        "h": "과잉 인구의 해외 이민 장려와 필요 노동력의 단기 계약 유입입니다.",
+        "e": "인구 폭증 이후 유럽 사회는 이민을 권장하고 단기 계약노동, 주기적·계절적 이주를 통해 노동력을 이동시켰습니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "개인이 국적국을 떠나 타국으로 이주하여 임금을 목적으로 체류하면서 피고용자로서 노동을 제공하는 사람을 일컫는 말은? [워크북 10장]",
+        "o": ["이주 노동자", "결혼이민자", "해외동포", "난민"],
+        "a": 0,
+        "h": "국적국이 아닌 국가에서 유급 직업 활동에 종사하거나 종사해 온 사람입니다.",
+        "e": "이주 노동자는 국적국을 떠나 타국에서 임금을 목적으로 체류하며 피고용자로서 노동을 제공하는 사람을 뜻합니다. [워크북 10장]"
+    },
+    {
+        "type": "교재",
+        "q": "국제법상 이주 노동자의 법적 지위 변화에 대한 설명으로 옳은 것은? [교재 10장 10.1절]",
+        "o": ["20세기 이전에는 국제법의 주체였으나 현대에 와서 객체로 전락했다.", "20세기 이전에는 국가 간 거래의 대상(객체)에 불과했으나, 20세기 이후 주체적인 개인으로 권리를 인정받게 되었다.", "현재도 이주 노동자는 국가 간 조약의 단순한 화물로만 취급된다.", "외국인 노동자는 국제인권법의 보호 대상에서 영구 제외된다."],
+        "a": 1,
+        "h": "국가 중심의 거래 객체에서 기본권을 보장받는 독립된 인권 주체로 격상되었습니다.",
+        "e": "20세기 이전 국제법상 개인은 거래의 대상(객체)이었으나, 20세기 이후 국제인권법을 통해 주체적 개인으로서 지위를 인정받았습니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "국제노동기구(ILO)의 창설 배경과 협약 대상에 대한 설명으로 옳은 것은? [교재 10장 10.1절]",
+        "o": ["1919년 제1차 세계대전 종식 후 베르사유 조약 제13부에 기반해 창설되었으며, 대상은 모든 노동자(all workers)이다.", "1945년 유엔 창설과 동시에 만들어졌으며, 내국인 정규직 노동자만을 대상으로 한다.", "1995년 WTO 출범과 함께 설립되었으며, 전문직 기술자만 보호한다.", "1848년 프랑스 2월 혁명으로 설립되었으며, 농업 노동자는 배제한다."],
+        "a": 0,
+        "h": "제1차 세계대전 종전 후 사회정의를 통한 보편적 평화를 목적으로 설립되었습니다.",
+        "e": "ILO는 1919년 베르사유 조약 제13부에 의해 설립되었으며, 자국민과 이주민을 불문하고 모든 노동자를 협약 대상으로 합니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "국제노동기구(ILO) 헌장 전문 및 원칙에 포함되지 않는 것은? [교재 10장 10.1절]",
+        "o": ["노동은 단순히 일용품이나 상품으로 간주될 수 없다.", "1일 8시간 또는 주 48시간의 노동 및 아동노동의 폐지", "자국민 노동자와 이주 노동자에 대한 동등한 경제적 대우", "외국인 노동자의 임금은 내국인의 50% 이하로 지급해야 한다."],
+        "a": 3,
+        "h": "동일노동 동일임금 및 내외국인 차별 없는 동등 대우를 원칙으로 합니다.",
+        "e": "ILO는 동일노동 동일임금, 내외국인 노동자 동등 대우, 결사의 자유 등을 명시하고 있으며 차등 지급은 정면 위배됩니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "'노동은 재화가 아님(Labour is not a commodity)'을 강조하며 국제노동기구가 헌장의 부속서로 채택한 선언은? [워크북 10장]",
+        "o": ["세계인권선언", "필라델피아 선언", "뉴욕 선언", "제네바 선언"],
+        "a": 1,
+        "h": "1944년에 채택되어 노동자의 기본권 보호 원칙을 집약한 선언입니다.",
+        "e": "ILO는 1944년 필라델피아 선언을 헌장의 부속서로 채택하여 노동이 재화나 상품이 아님을 천명하였습니다. [워크북 10장]"
+    },
+    {
+        "type": "교재",
+        "q": "ILO 필라델피아 선언이 천명한 4대 핵심 원칙에 해당하지 않는 것은? [교재 10장 10.1절]",
+        "o": ["노동은 재화가 아니다.", "표현의 자유와 결사의 자유는 지속적 진보에 필수적이다.", "일부 지역의 빈곤은 전체의 번영에 위험이 된다(빈곤 및 궁핍과의 전쟁).", "기업의 이윤 극대화를 위해 국가가 노동조합 결성을 금지해야 한다."],
+        "a": 3,
+        "h": "노동자, 사용자, 정부가 동등한 지위에서 민주적으로 협의하는 삼자주의를 강조합니다.",
+        "e": "필라델피아 선언은 노동의 비상품성, 결사의 자유, 빈곤 퇴치, 노사정 삼자주의를 천명했습니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "1990년 UN 총회에서 채택된 '이주노동자권리협약'의 적용 범위에 대한 설명으로 옳은 것은? [교재 10장 10.1절]",
+        "o": ["합법적인 체류 자격을 가진 이주노동자만 보호한다.", "미등록(불법체류) 이주노동자는 인권 보호 대상에서 전면 제외한다.", "법적 지위(합법·미등록)에 관계없이 이주노동자와 그 가족들이 누릴 권리를 명시하고 있다.", "국제기구에 고용된 외교관과 공무원을 최우선 보호 대상으로 삼는다."],
+        "a": 2,
+        "h": "체류 신분의 합법성 여부를 떠나 인간으로서 누려야 할 보편적 권리를 보장합니다.",
+        "e": "UN 이주노동자권리협약은 합법적이든 비합법적이든 법적 지위에 상관없이 모든 이주노동자와 가족의 권리를 보장합니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "UN 이주노동자권리협약의 적용 대상에서 제외되는 사람에 해당하는 것은? [교재 10장 10.1절]",
+        "o": ["중소 제조업 공장의 미등록 노동자", "국제기구에 고용된 자, 정부 공무원, 유학생 및 연수생, 난민", "농축산업 분야 비전문취업(E-9) 노동자", "식당에서 일하는 외국국적동포(H-2) 노동자"],
+        "a": 1,
+        "h": "외교관, 국제기구 직원, 순수 유학생, 투자자 등은 협약 적용에서 제외됩니다.",
+        "e": "국제기구 직원, 정부 공무원, 파견자, 유학생·연수생, 난민·무국적자, 선원 등은 동 협약의 적용이 제외됩니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "UN 이주노동자권리협약의 내용으로 옳지 않은 것은? [워크북 10장]",
+        "o": ["권리의 비차별", "권리의 포기불가 원칙", "권리침해에 대한 구제조치와 집행의 보장", "유리한 권리와 자유보다 협약을 우선으로 적용"],
+        "a": 3,
+        "h": "국내법이나 다른 조약이 협약보다 노동자에게 유리하다면 그것을 먼저 적용해야 합니다.",
+        "e": "협약보다 유리한 권리와 자유가 존재할 경우 유리한 규정을 우선 적용하도록 되어 있으므로 협약 우선 적용은 틀린 설명입니다. [워크북 10장]"
+    },
+    {
+        "type": "교재",
+        "q": "국제노동기구(ILO)와 UN 등 국제기구가 확립한 이주노동자에 대한 근본 관점은? [교재 10장 10.1절]",
+        "o": ["경제 성장을 위해 투입되는 '노동력이라는 재화'", "국가의 안보를 위협하는 '잠재적 범죄 집단'", "노동이라는 재화가 아니라 '인간이며 권리를 가진 주체'", "체류 기간이 끝나면 폐기처분해야 할 '소모품'"],
+        "a": 2,
+        "h": "노동과 살아있는 인간을 분리할 수 없다는 인권적 관점입니다.",
+        "e": "국제기구는 이주노동자를 시장에서 매매되는 재화가 아니라 존엄성을 지닌 인간이자 보편적 권리를 가진 주체로 봅니다. [교재 10장 10.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "「외국인근로자의 고용 등에 관한 법률」 제2조가 규정한 '외국인근로자'의 정의는? [교재 10장 10.2절]",
+        "o": ["대한민국의 국적을 가지지 아니한 자로서 국내 사업장에서 임금을 목적으로 근로를 제공하고 있거나 제공하고자 하는 자", "외국의 국적을 취득하고 한국으로 귀화한 사람", "국내 대학에 유학 중인 모든 외국인 학생", "대한민국 국적을 가진 선원"],
+        "a": 0,
+        "h": "대한민국 국적이 없고, 국내 사업장에서 임금 목적으로 근로를 제공하는 자입니다.",
+        "e": "법률상 외국인근로자는 대한민국 국적을 가지지 않은 자로서 국내 사업장에서 임금을 목적으로 근로를 제공(하고자)하는 자입니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "출입국관리법령에 따른 외국인 노동자의 체류자격 3대 구분에 해당하지 않는 것은? [교재 10장 10.2절]",
+        "o": ["교수, 연구, 기술지도 등 전문기술직 사증을 발급받은 합법취업자", "산업연수 사증을 발급받아 체류하는 산업기술연수생", "체류자격을 상실하거나 사증 없이 일하는 미등록 노동자", "국회의원 피선거권을 부여받은 정치 망명자"],
+        "a": 3,
+        "h": "합법취업자, 산업기술연수생, 미등록 노동자 세 가지로 분류합니다.",
+        "e": "교재는 출입국관리법상 체류자격을 합법취업자, 산업기술연수생, 미등록 노동자(불법취업자) 3가지로 구분합니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국에서 1980년대 후반 외국인 노동자가 본격 유입되기 시작한 결정적 역사적 배경 두 가지는? [교재 10장 10.2절]",
+        "o": ["1987년 노동자 대투쟁과 1988년 주택 200만 호 건설 붐", "1950년 한국전쟁과 1960년 4·19 혁명", "1997년 IMF 외환위기와 2002년 한일월드컵", "2008년 글로벌 금융위기와 자유무역협정 체결"],
+        "a": 0,
+        "h": "노동자 임금 상승과 건설업·제조업의 극심한 구인난이 맞물렸습니다.",
+        "e": "1987년 노동자 대투쟁으로 임금이 상승하고 1988년 주택 200만 호 건설 붐이 일면서 중소제조업과 건설업 인력난으로 외국인력이 유입되었습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1990년대 초 한국에서 인력 부족률이 20~30%에 달하며 이주노동자가 집중 채용된 '3D 업종'의 대표 사례는? [교재 10장 10.2절]",
+        "o": ["섬유, 신발, 염색, 피혁 등 노동집약적 중소 제조업", "금융, 보험, 증권업", "대학교수 및 국책 연구기관", "대형 종합병원 의사"],
+        "a": 0,
+        "h": "힘들고(Difficult), 더럽고(Dirty), 위험한(Dangerous) 제조업 분야입니다.",
+        "e": "내국인이 기피하는 섬유, 신발 등 노동집약적 한계 중소기업에서 인력난을 해소하기 위해 외국인 노동자를 채용하기 시작했습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1991년 도입된 '산업연수생제도'가 낳은 가장 큰 구조적 모순과 비판은? [교재 10장 10.2절]",
+        "o": ["실제로는 고된 노동을 시키면서도 신분을 연수생으로 규정하여 노동법상의 노동자 권리를 박탈했다.", "연수생들에게 과도하게 높은 고임금을 지급해 기업이 연쇄 도산했다.", "모든 연수생에게 입국 즉시 대한민국 국적을 부여했다.", "연수생의 주당 노동시간을 10시간으로 엄격히 제한했다."],
+        "a": 0,
+        "h": "노동을 하면서도 노동자로서의 법적 권리를 누리지 못하는 사각지대를 만들었습니다.",
+        "e": "산업연수생제도는 실질적 근로자임에도 학생·연수생 신분으로 묶어 기본권을 배제하고 저임금 착취와 인권침해를 낳았습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "정부가 1995년 2월 '외국인산업기술연수생의 보호 및 관리에 관한 지침'을 제정하여 연수생에게 적용하기 시작한 법적 보호는? [교재 10장 10.2절]",
+        "o": ["산업재해보상보험, 건강보험, 최저임금법, 근로기준법상 강제근로 및 폭행 금지", "대통령 선거 투표권 부여", "무상 아파트 특별 분양", "출퇴근 전용 헬리콥터 제공"],
+        "a": 0,
+        "h": "명동성당 농성 등의 사회적 파장으로 1995년부터 산재, 건보, 최저임금이 단계적 적용되었습니다.",
+        "e": "1995년 지침 제정으로 산업재해보상보험, 건강보험이 적용되었고, 1995년 7월부터 최저임금법이 적용되었습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국에서 외국인 노동자 도입 제도가 '고용허가제'로 단일화된 연도는? [교재 10장 10.2절]",
+        "o": ["1991년 1월", "1995년 3월", "2004년 8월", "2007년 1월"],
+        "a": 3,
+        "h": "2003년 11월부터 산업연수제와 병행 실시되다가 2007년에 마침내 일원화되었습니다.",
+        "e": "2003년 7월 국회를 통과한 고용허가제는 병행 기간을 거쳐 2007년 1월부터 단일 제도로 확립되었습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "내국인을 구하지 못한 중소기업이 정부로부터 합법적으로 비전문 외국인력을 고용할 수 있도록 하는 제도는? [기말 기출]",
+        "o": ["고용신청제", "고용허가제", "고용특별제", "고용합법제"],
+        "a": 1,
+        "h": "사업주에게 외국인 근로자 고용을 행정관청이 허가해 주는 제도입니다.",
+        "e": "내국인 구인 노력을 거쳤음에도 인력을 채용하지 못한 사업장에 비전문 외국인 고용을 허가하는 제도는 고용허가제입니다. [기말 기출]"
+    },
+    {
+        "type": "워크북",
+        "q": "인력송출 양해각서(MOU)를 체결한 국가의 한국어 시험 합격자 중 비전문취업(E-9) 체류자격으로 고용하는 제도는? [워크북 10장]",
+        "o": ["특례고용허가제", "특별고용허가제", "일반고용허가제", "일반임용허가제"],
+        "a": 2,
+        "h": "외국국적 동포가 아닌 순수 외국인 근로자를 선발·도입하는 제도입니다.",
+        "e": "송출 MOU를 체결한 16~17개국 출신으로 한국어시험 등을 거쳐 E-9 비자로 입국하는 제도는 일반고용허가제입니다. [워크북 10장]"
+    },
+    {
+        "type": "교재",
+        "q": "중국 및 구소련 지역에 거주하는 외국국적 동포를 방문취업(H-2) 자격으로 고용할 수 있도록 허용하는 제도는? [교재 10장 10.2절]",
+        "o": ["일반고용허가제", "특례고용허가제", "전문기술도입제", "산업인턴제"],
+        "a": 1,
+        "h": "재외동포 포섭과 노동력 충원을 결합한 동포 전용 고용허가제입니다.",
+        "e": "외국국적 동포가 H-2 사증으로 입국하여 취업교육 후 일할 수 있도록 한 제도는 특례고용허가제입니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "일반고용허가제(E-9)와 특례고용허가제(H-2)의 '사업장 변경' 규정 차이로 옳은 것은? [교재 10장 10.2절]",
+        "o": ["일반고용허가제는 법정 사유 시 횟수가 제한되나, 특례고용허가제는 원칙적으로 자유롭게 변경할 수 있다.", "일반고용허가제는 무제한 변경 가능하나, 특례는 변경이 전면 금지된다.", "두 제도 모두 사업장 변경이 1회도 허용되지 않는다.", "두 제도 모두 아무런 제한 없이 매일 회사를 바꿀 수 있다."],
+        "a": 0,
+        "h": "E-9은 원칙적 이동 제한(횟수 한정), H-2 동포는 상대적으로 자유로운 이동이 보장됩니다.",
+        "e": "일반외국인(E-9)은 법정 사유에 한해 횟수가 제한되지만, 외국국적동포(H-2)는 사업장 변경이 자유롭습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "외국인근로자 관련 정책을 총괄 심의·의결하는 '외국인력정책위원회'에 대한 설명으로 틀린 것은? [기말 기출]",
+        "o": ["이주노동자의 고용관리 및 보호에 관한 사항을 심의·의결한다.", "이주노동자 관련 기본계획 수립에 관한 사항을 심의·의결한다.", "국무총리실 소속으로 설치한다.", "위원장은 1명이고, 위원은 필요시에만 별도로 구성한다."],
+        "a": 3,
+        "h": "관계 부처 차관 등으로 구성된 상설 정부 위원회입니다.",
+        "e": "외국인력정책위원회는 국무총리실 소속으로 관계 중앙행정기관의 차관 등으로 정식 구성되는 상설 위원회입니다. [기말 기출]"
+    },
+    {
+        "type": "교재",
+        "q": "사업주가 신규 외국인 근로자 고용허가를 신청하기 전에 법적으로 반드시 선행해야 하는 절차는? [교재 10장 10.2절]",
+        "o": ["내국인 구인 노력", "공장 설비 전액 매각", "외국인 노동자 본국 방문", "노동조합 강제 해산"],
+        "a": 0,
+        "h": "자국민 일자리 보호를 위해 일정 기간 내국인을 먼저 채용하려 노력해야 합니다.",
+        "e": "사업주는 고용허가 신청 전 고용센터 등을 통해 의무적으로 내국인 구인 노력을 거쳐야 합니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "고용허가제(E-9) 외국인 노동자의 법정 '사업장 변경 허용 횟수'는? [교재 10장 10.2절]",
+        "o": ["최초 3년간 10회, 재고용 시 5회", "최초 3년간 3회, 재고용 1년 10개월간 2회", "근무 기간 중 무조건 1회만 허용", "제한 없이 언제든 자유롭게 가능"],
+        "a": 1,
+        "h": "법이 정한 횟수 안에서만 이동할 수 있어 노동 기본권 침해 논란이 있습니다.",
+        "e": "외국인 노동자는 법정 사유에 해당하는 경우에 한해 최초 3년간 3회, 재고용 1년 10개월간 2회의 사업장 변경이 허용됩니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "외국인 노동자가 사업장 변경을 신청할 수 있는 정당한 법정 사유가 아닌 것은? [교재 10장 10.2절]",
+        "o": ["사용자가 정당한 사유로 근로계약을 해지하거나 계약 갱신을 거절한 경우", "사업장의 휴업, 폐업, 고용허가 취소 등이 발생한 경우", "사용자의 폭행, 상습적 임금체불, 기준 미달 기숙사 제공 등 근로조건 위반", "단순히 더 편하고 급여가 많은 회사로 가고 싶다는 개인 변심"],
+        "a": 3,
+        "h": "자유로운 이직이 아니라 사업주의 귀책사유나 비자 만료 시에만 인정됩니다.",
+        "e": "사업장 변경은 사업주의 귀책사유나 폐업, 상해 등 객관적 법정 사유가 입증되어야 하며 개인적 자유 이직은 불가능합니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "김병조(2009)가 밝힌 '자본의 수직계열화와 이주의 관계망' 구조에서 초국적 독점자본이 국내 생산 현장에 미치는 영향은? [교재 10장 10.2절]",
+        "o": ["한국 독점자본과 하청 영세업체까지 이윤율을 압박하여, 영세업체가 저임금 이주노동자를 고용하게 만든다.", "모든 영세업체 노동자에게 대기업 임금을 보장해 준다.", "외국인 노동자에게 무상으로 공장 소유권을 넘겨준다.", "국내 모든 제조업 공장을 해외로 즉시 철수시킨다."],
+        "a": 0,
+        "h": "글로벌 자본의 이윤 압박이 하청 피라미드를 타고 내려와 이주노동자의 저임금 착취로 귀결됩니다.",
+        "e": "초국적 독점자본의 투자와 이윤율 압박은 하청 영세업체까지 임금 하향 압박을 가하여 저임금 이주노동자 고용을 강제합니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "세계적 자본 축적이 '노동과 자본 간의 모순'을 은폐하기 위해 만들어 내는 분할 지배의 대립 구도는? [교재 10장 10.2절]",
+        "o": ["자본가와 노동자의 직접적 단일 대립", "국내 노동자 대 이주 노동자(국적이 다른 노동자끼리)의 경쟁과 적대적 대립", "모든 노동자의 전 세계적 총파업 연대", "국민국가 체제의 완전한 자발적 해체"],
+        "a": 1,
+        "h": "착취의 구조적 원인을 노동자끼리의 밥그릇 싸움으로 치환시킵니다.",
+        "e": "자본은 노동과 자본의 모순을 노동자 간 경쟁으로 치환하고, 내국인과 외국인 노동자를 적대적 경쟁 구도로 몰아넣어 연대를 가로막습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "통계상 외국인 취업자가 가장 압도적으로 많이 종사하고 있는 국내 산업 분야는? [교재 10장 10.2절]",
+        "o": ["금융 및 보험업", "제조업", "교육 서비스업", "공공 행정 및 국방"],
+        "a": 1,
+        "h": "중소규모 공장이 밀집한 생산 현장입니다.",
+        "e": "통계청 조사에 따르면 외국인 취업자의 가장 압도적인 비중(약 40~50% 이상)은 제조업에 집중되어 있습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "이민자 체류실태 조사에서 국내 외국인 노동자의 월평균 총소득이 가장 많이 분포하는 구간은? [교재 10장 10.2절]",
+        "o": ["월 100만 원 미만", "월 200만~300만 원 미만", "월 500만~600만 원 미만", "월 1,000만 원 이상"],
+        "a": 1,
+        "h": "장시간 잔업과 특근을 포함하여 200만~300만 원 구간에 30% 이상이 집중되어 있습니다.",
+        "e": "외국인 노동자의 지난 1년간 월평균 총소득은 200만~300만 원 미만 구간에 가장 많은 인원이 분포합니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "고용노동부 지침에 따른 사업주의 이주노동자 숙식비 징수 기준 상한선은? [교재 10장 10.2절]",
+        "o": ["식사와 숙소 모두 제공 시 통상임금의 최대 20%, 숙소만 제공 시 최대 15%", "임금의 전액(100%)을 숙식비로 공제 가능", "어떠한 경우에도 숙식비를 징수할 수 없음", "매달 고정 200만 원 징수"],
+        "a": 0,
+        "h": "열악한 컨테이너나 가설건축물에 머물게 하면서 과도한 공제를 일삼는다는 비판이 있습니다.",
+        "e": "지침상 식사와 숙소를 모두 제공할 경우 통상임금의 최대 20%, 숙소만 제공 시 15%까지 공제할 수 있습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "2020년 12월 영하 18도 한파 속에서 캄보디아 출신 농업 이주노동자 누온 속행 씨가 숨진 사건이 폭로한 현실은? [교재 10장 10.2절]",
+        "o": ["난방조차 되지 않는 비닐하우스 등 가설 건축물을 숙소로 방치한 열악한 주거 환경", "국내 특급 호텔의 화재 경보 시스템 오작동", "이주노동자 전용 기숙사의 호화 난방 시설", "외국인 노동자의 겨울철 강제 스키 훈련"],
+        "a": 0,
+        "h": "'비닐하우스는 집이 아니다'라는 사회적 공분을 일으킨 사건입니다.",
+        "e": "이 사건은 농어촌 이주노동자의 70% 가까이가 불법 가설 숙소에 방치되어 생명권을 위협받는 현실을 고발했습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "보건사회연구원 등의 조사에서 나타난 이주노동자의 '산업재해 발생률' 실태는? [교재 10장 10.2절]",
+        "o": ["전체 산재보험 가입자 재해율(0.49)보다 훨씬 높은 0.87 수준이다.", "내국인 노동자의 10분의 1 수준으로 매우 안전하다.", "사망사고가 단 한 건도 발생하지 않는다.", "모든 위험 작업에서 이주노동자가 법적으로 제외되어 있다."],
+        "a": 0,
+        "h": "위험의 외주화와 언어 소통 부족으로 산재율이 전체 평균의 거의 두 배에 달합니다.",
+        "e": "이주노동자는 위험하고 열악한 현장에 배치되어 산재 발생률(0.87)이 전체 가입자(0.49)보다 현저히 높습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "국내 체류 중인 '미등록 이주노동자 자녀'가 직면하는 가장 심각한 인권 위협은? [교재 10장 10.2절]",
+        "o": ["과도한 조기 영재 교육 열풍", "건강보험 미적용 및 단속·추방에 대한 두려움으로 인한 아파도 병원에 가지 못하는 의료 공백", "해외 유명 대학 진학 강요", "모든 과목에서 만점을 받아야 하는 학업 스트레스"],
+        "a": 1,
+        "h": "신분 노출에 따른 강제퇴거 공포와 비용 부담으로 의료 접근성이 극도로 차단됩니다.",
+        "e": "미등록 이주아동은 체류 신분 노출에 따른 추방 공포와 진료비 부담으로 심각한 의료 미충족 상태에 놓여 있습니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "국가인권위원회 실태조사에서 여성 이주노동자들이 성희롱·성폭력 피해를 겪고도 적극 대응하지 못한 가장 큰 이유는? [교재 10장 10.2절]",
+        "o": ["가해자의 불법체류 신고 협박과 비자 취소에 대한 두려움", "가해자가 너무 많은 보상금을 주었기 때문에", "성폭력을 일상적인 문화로 권장하기 때문에", "언어가 너무 완벽하게 통했기 때문에"],
+        "a": 0,
+        "h": "사업주나 가해자가 체류 신분의 취약성을 빌미로 협박하는 2차 피해 구조입니다.",
+        "e": "여성 이주노동자는 불법체류 신고 협박, 직장 상실 및 강제출국에 대한 공포로 피해를 당해도 침묵을 강요당합니다. [교재 10장 10.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1994~1995년 명동성당 농성에 참여하여 한국 이주노동자 운동의 역사를 연 네팔 소년 만조(먼주) 타파의 사연은? [교재 10장 10.3절]",
+        "o": ["가죽공장에서 일하다 프레스 기계에 손가락 세 개를 잃었으나 산재 보상도 받지 못하고 쫓겨난 비극", "한국에서 대기업 회장이 된 성공 신화", "올림픽 마라톤 금메달리스트로 국위 선양", "전통 무용수로 전국 순회공연"],
+        "a": 0,
+        "h": "보상 없이 버려진 다친 노동자들이 모여 '우리는 노예가 아니다'라고 외쳤습니다.",
+        "e": "16세에 입국해 손가락 세 개를 잃고 쫓겨난 먼주와 네팔 노동자들의 절규는 이주노동자 운동의 도화선이 되었습니다. [교재 10장 10.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "1995년 명동성당 농성단이 정부와 합의를 이끌어 낸 핵심 요구 사항이 아닌 것은? [교재 10장 10.3절]",
+        "o": ["여권 반환과 자유로운 행동 보장", "업무상 질병 및 재해 시 치료와 보상", "연수수당 직접 지급 및 미지급 임금 즉시 반환", "모든 농성단원에게 무상 토지와 주택 증여"],
+        "a": 3,
+        "h": "여권 압류 금지, 잔업 강요 금지, 산재 보상 등 9개 기본 인권 사항에 합의했습니다.",
+        "e": "농성단은 여권 반환, 재취업, 시간외근무 강요 금지, 산재 치료, 수당 직접지급 등 9개 사항에 합의했습니다. [교재 10장 10.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "1995년 결성되어 현대판 노예제도라 불리던 산업연수제 폐지와 2003년 고용허가제 입법 투쟁을 이끈 최초의 연대 조직은? [교재 10장 10.3절]",
+        "o": ["외국인(이주)노동자대책협의회(외노협)", "한국무역협회", "경찰청 외사계", "출입국관리협회"],
+        "a": 0,
+        "h": "시민·종교단체와 인권운동 진영이 결합하여 만든 역사적인 연대 기구입니다.",
+        "e": "외노협은 이주노동자 문제를 사회적 의제로 공론화하고 고용허가제 쟁취를 이끈 중심 조직이었습니다. [교재 10장 10.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2003~2004년 정부의 미등록 이주노동자 강제추방과 표적단속에 맞서 명동성당에서 전개된 농성 기간은? [교재 10장 10.3절]",
+        "o": ["3일간", "100일간", "380일간", "1,000일간"],
+        "a": 2,
+        "h": "1년이 넘는 처절한 장기 농성을 통해 당사자 노조 출범의 결실을 맺었습니다.",
+        "e": "이주노동자들은 강제추방 저지와 노동비자 쟁취를 요구하며 380일간의 명동성당 농성 투쟁을 벌였습니다. [교재 10장 10.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2005년 4월 24일 창립총회를 열고 출범한 국내 최초의 이주노동자 당사자 노동조합 명칭은? [교재 10장 10.3절]",
+        "o": ["서울경기인천 이주노동자 노동조합(MTU)", "전국농민회총연맹", "한국외국인선원연맹", "다문화가족지원노동조합"],
+        "a": 0,
+        "h": "Migrants Trade Union의 약칭으로 불리는 당사자 자주 노조입니다.",
+        "e": "이주노동자들은 스스로 권리를 쟁취하기 위해 2005년 서울경기인천 이주노동자 노동조합(이주노조, MTU)을 출범시켰습니다. [교재 10장 10.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2015년 대법원이 10년간의 법정 투쟁 끝에 선고한 '이주노조 합법화 판결'의 헌법적 의의는? [교재 10장 10.3절]",
+        "o": ["출입국관리법상 미등록(불법체류) 외국인이라 하더라도 노동조합법상 근로자로서 노동3권(단결권)을 향유한다.", "외국인 노동자는 어떠한 노동조합에도 가입할 수 없다.", "이주노조 위원장은 법무부 장관이 직접 임명해야 한다.", "모든 미등록 노동자를 즉시 형사 처벌해야 한다."],
+        "a": 0,
+        "h": "체류 자격의 적법 여부와 노동권의 헌법적 보장을 명확히 분리하여 인정한 판결입니다.",
+        "e": "대법원은 출입국관리법상 체류 자격 유무와 무관하게 근로자라면 누구나 노동조합을 설립하고 가입할 수 있다고 확정했습니다. [교재 10장 10.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "박채란의 저서 『국경 없는 마을』(안산 원곡동 이야기)이 이주노동자를 대하는 시선에 던진 메시지는? [교재 10장 10.3절]",
+        "o": ["외국인 노동자라는 편협한 집단 분류를 벗어나, 재키, 기나, 대니처럼 고유한 서사를 지닌 동등한 '개개의 인간'으로 만나야 한다.", "원곡동에는 범죄가 많으니 야간 출입을 철저히 통제해야 한다.", "외국인 노동자는 무조건 착하고 가련한 존재로만 미화해야 한다.", "국경을 높여 모든 외국인의 입국을 원천 차단해야 한다."],
+        "a": 0,
+        "h": "뭉뚱그려진 차별이나 심정적 동정을 넘어 동등한 인간으로서의 인격적 만남을 강조합니다.",
+        "e": "작가는 막연한 혐오나 시혜적 동정 뒤에 숨은 편협함을 깨고, 각자의 사정과 삶을 지닌 존엄한 인간으로 만날 것을 역설합니다. [교재 10장 10.3절]"
+    },
+    {
+        "type": "기말기출",
+        "q": "상거소를 인접국에 두고 통상 매일 또는 적어도 매주 한 번은 귀가하는 형태의 국경 이동 노동자 유형은? [기말 기출]",
+        "o": ["월경 노동자", "계절 노동자", "선원 노동자", "프로젝트 노동자"],
+        "a": 0,
+        "h": "국경선을 넘어 매일 또는 매주 출퇴근하는 형태입니다.",
+        "e": "인접 국가에 거주하면서 매일 또는 주 1회 이상 귀가하며 국경을 넘어 일하는 노동자를 '월경 노동자(Frontier worker)'라 합니다. [기말 기출]"
+    },
+    {
+        "type": "기말기출",
+        "q": "국제이주노동자에 대한 설명으로 가장 거리가 먼 것은? [기말 기출]",
+        "o": ["국적을 가지지 않은 나라에서 유급활동에 종사할 예정인 사람을 의미한다.", "국적을 가지지 않은 나라에서 유급활동에 종사해 온 사람이다.", "취업을 목적으로 출신 국가에서 다른 국가로 이주한 사람이다.", "취업을 목적으로 출신 도시에서 다른 도시로 이주한 국내 이주자도 국제이주노동자와 완전히 동일한 유형으로 분류한다."],
+        "a": 3,
+        "h": "국경을 넘는 국제 이동과 국내 이동은 명확히 구분됩니다.",
+        "e": "국제이주노동자는 국가의 국경을 넘어 타국으로 이동한 사람을 뜻하며, 한 국가 내에서의 도시 간 국내 이동은 포함되지 않습니다. [기말 기출]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '차별적 배제모델'이 한국 외국인 노동자 정책에 작동하는 핵심 기제는? [2025 출제/교재 10장 10.2절]",
+        "o": ["이주노동자를 단지 생산에 필요한 노동력으로만 한시적으로 쓰고, 정주권과 온전한 사회적 성원권은 원천 차단하는 것", "모든 외국인 노동자에게 무상 시민권과 지방선거 피선거권을 주는 것", "외국인 노동자의 가족 동반 입국을 무제한 허용하는 것", "외국인 노동자의 임금을 내국인의 3배로 지급하는 것"],
+        "a": 0,
+        "h": "노동력은 활용하되 정주와 시민적 권리는 배제하는 단기 순환 정책입니다.",
+        "e": "차별적 배제모델은 이주노동자의 노동력만 단기적으로 수탈하고 정주와 가족 결합, 사회적 성원권은 배제하는 배타성을 갖습니다. [2025 출제]"
+    },
+    {
+        "type": "보충",
+        "q": "10강 외국인 노동자 정책을 학습한 후 사회복지사가 견지해야 할 내국인과 외국인 노동자의 관계는? [교재 10장 10.3절]",
+        "o": ["내국인의 일자리를 빼앗는 적대적 경쟁자가 아니라, 자본의 분할지배에 맞서 인간 존엄을 지켜가는 '세계 노동자로서의 연대 관계'", "내국인 일자리 보호를 위해 외국인을 색출하여 추방하는 감시원 관계", "외국인에게 가부장적 한국 문화를 강습하는 훈육관 관계", "사설 파견업체를 차려 중개 수수료를 나누는 사업적 파트너 관계"],
+        "a": 0,
+        "h": "이주노동자의 인권이 무너지면 내국인의 권리도 무너진다는 연대의식입니다.",
+        "e": "사회복지사는 내·외국인 노동자를 갈라치는 자본의 분절화에 맞서, 노동력 이전에 사람이라는 공감 아래 세계 노동자로서 연대해야 합니다. [교재 10장 10.3절]"
+        }
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var allQuestions = [];   // 검사를 통과한 전체 문제
+    var questions = [];      // 지금 풀고 있는 문제 묶음(전체 또는 틀린 문제)
+    var curIdx = 0;
+    var wrongCount = 0;      // 현재 문제에서 틀린 횟수
+    var correctFirst = 0;    // 이번 회차에서 한 번에 맞힌 문제 수
+    var missed = [];         // 이번 회차에서 한 번이라도 틀린 문제
+
+    document.title = '사회복지와 문화다양성 퀴즈 [제' + LECTURE.no + '장]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '장: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        allQuestions = list;
+        document.getElementById('problem-screen').style.display = 'none';
+        beginRound(list);
+    }
+
+    // 한 회차 시작: 전체 문제 또는 틀린 문제만 받아서 처음부터 진행
+    function beginRound(list) {
+        questions = list;
+        curIdx = 0;
+        correctFirst = 0;
+        missed = [];
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        updateScore();
+        window.scrollTo(0, 0);
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (allQuestions.indexOf(q) + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            if (wrongCount === 0) { correctFirst++; updateScore(); }
+            showExplanation();
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) missed.push(q);
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 풀던 중에 누르면 한 번 물어봅니다. (묻지 않으려면 if 문 세 줄을 지우세요)
+    function goList() {
+        if (curIdx > 0 && !confirm('퀴즈를 그만하고 목록으로 갈까요?\n지금까지 푼 기록은 저장되지 않아요.')) return;
+        location.href = 'index.html';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    /* ---------- 점수와 다시 풀기 ---------- */
+    // 한 번에 맞힌 문제만 점수로 셉니다. (힌트를 본 뒤 맞히면 점수에 넣지 않아요)
+    function updateScore() {
+        document.getElementById('score-text').textContent = '한 번에 맞힌 문제 ' + correctFirst + '개';
+    }
+
+    function showResult() {
+        var total = questions.length;
+        var score = Math.round(correctFirst / total * 100);
+        var isRetry = total < allQuestions.length;
+
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        document.getElementById('result-title').textContent = isRetry ? '🔁 틀린 문제 복습을 마쳤습니다!' : '🎊 학습을 마쳤습니다!';
+        document.getElementById('result-score').textContent = score + '점';
+        document.getElementById('result-detail').textContent =
+            (isRetry ? '복습한 ' : '전체 ') + total + '문제 중 한 번에 맞힌 문제 ' + correctFirst + '개 (100점 만점)';
+
+        var msg;
+        if (score >= 90) msg = '진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        else if (score >= 70) msg = '잘하고 계세요! 틀린 문제만 한 번 더 풀면 더 단단해져요.';
+        else msg = '괜찮아요. 틀린 문제를 해설과 함께 다시 풀어 보면 금방 늘어요.';
+        document.getElementById('result-msg').textContent = msg;
+
+        var details = document.getElementById('missed-details');
+        var list = document.getElementById('missed-list');
+        list.innerHTML = '';
+        missed.forEach(function (m) {
+            var li = document.createElement('li');
+            li.value = allQuestions.indexOf(m) + 1;
+            li.textContent = m.q;
+            list.appendChild(li);
+        });
+        details.open = false;
+        details.style.display = missed.length ? 'block' : 'none';
+        document.getElementById('missed-summary').textContent = '이번에 틀린 문제 ' + missed.length + '개 보기';
+
+        var retryBtn = document.getElementById('retry-missed-btn');
+        retryBtn.textContent = '❌ 틀린 문제만 다시 풀기 (' + missed.length + '문제)';
+        retryBtn.style.display = missed.length ? 'block' : 'none';
+
+        window.scrollTo(0, 0);
+    }
+
+    function retryAll() { beginRound(allQuestions); }
+    function retryMissed() { if (missed.length) beginRound(missed.slice()); }
+
+    init();
+</script>
+</body>
+</html>

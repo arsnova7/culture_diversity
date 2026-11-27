@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+    .header .score-text { margin-top: 6px; color: #166534; font-size: 1rem; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+    .result-score { margin: 6px 0 4px; font-size: 3.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .result-detail { margin: 0 0 10px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    #result-msg { margin: 0 0 18px; line-height: 1.6; word-break: keep-all; color: #14213d; font-weight: 600; }
+    .missed { text-align: left; margin: 0 0 18px; padding: 10px 16px; border: 1px solid #e0e7f1; border-radius: 10px; }
+    .missed summary { cursor: pointer; font-weight: 700; color: #14213d; padding: 4px 0; }
+    .missed ol { margin: 10px 0 4px; padding-left: 26px; font-size: 0.95rem; line-height: 1.55; word-break: keep-all; color: #2f3640; }
+    .missed li { margin-bottom: 8px; }
+
+    /* 문제 화면 아래의 목록으로 돌아가기 버튼 */
+    .list-btn { width: 100%; padding: 14px; margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: white; color: #14213d; font-family: inherit; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .list-btn:hover { background: #f3f6fa; }
+    .list-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+            <p id="score-text" class="score-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+
+        <button class="list-btn" type="button" onclick="goList()">🏠 목록으로 돌아가기</button>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2 id="result-title">🎊 학습을 마쳤습니다!</h2>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-detail" class="result-detail"></p>
+        <p id="result-msg"></p>
+        <details id="missed-details" class="missed">
+            <summary id="missed-summary"></summary>
+            <ol id="missed-list"></ol>
+        </details>
+        <button id="retry-missed-btn" class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="retryMissed()"></button>
+        <button class="result-btn" type="button" onclick="retryAll()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 12, title: "탈북민 정책" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "강의요약",
+        "q": "군사분계선 이북지역에 주소, 직계가족, 배우자, 직장 등을 두고 있는 사람으로서 북한을 벗어난 후 외국 국적을 취득하지 아니한 사람을 뜻하는 법률상 공식 용어는? [강의요약]",
+        "o": ["실향민", "북한이탈주민", "난민", "귀순용사"],
+        "a": 1,
+        "h": "북한이탈주민의 보호 및 정착지원에 관한 법률 제2조 제1호에 규정된 정의입니다.",
+        "e": "북한이탈주민법 제2조 제1호에 따라 북한에 주소 등을 두고 북한을 벗어난 후 외국 국적을 취득하지 않은 사람을 '북한이탈주민'이라 합니다. [교재 12장 12.1절]"
+    },
+    {
+        "type": "워크북",
+        "q": "다음 보기 중 성격과 법적·역사적 의미가 전혀 다른 탈북민에 대한 용어는? [워크북 12장]",
+        "o": ["북한귀순용사", "귀순북한동포", "북한이탈주민", "월남귀순용사"],
+        "a": 2,
+        "h": "냉전기 적에게 투항했다는 복종의 의미인 '귀순' 계열과 법률상 중립적 용어를 비교해 보세요.",
+        "e": "귀순용사, 귀순북한동포 등은 냉전 대결기 체제 전향과 순종을 의미하는 용어인 반면, 북한이탈주민은 1997년 법 제정 이후 확립된 공식 법적 용어입니다. [워크북 12장]"
+    },
+    {
+        "type": "교재",
+        "q": "정부가 2004년 국민 공모를 통해 '새로운 터전에 정착한 주민'이라는 뜻으로 만든 용어는? [교재 12장 12.1절]",
+        "o": ["새터민", "귀순자", "이북민", "자유인"],
+        "a": 0,
+        "h": "탈북자라는 부정적 어감을 개선하고자 통일부가 제정했으나 당사자들의 반발로 자제되었습니다.",
+        "e": "통일부는 2004년 공모를 통해 '새터민'을 제정했으나, 먹고살기 위해 넘어온 사람으로 비하한다는 반발로 2008년 사용 자제를 발표했습니다. [교재 12장 12.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "정부가 '북한에 고향을 둔 사람'이자 동등한 시민(North Korean-born citizens)임을 강조하며 선정한 포용적 용어는? [강의록 12강]",
+        "o": ["북향민", "월남인", "귀순자", "피난민"],
+        "a": 0,
+        "h": "탈북이라는 과거의 탈출 사건에 얽매이지 않고 고향이라는 보편성을 담은 미래지향적 명칭입니다.",
+        "e": "정부는 과거 탈출 행위의 낙인을 극복하고 남한 국민으로 살아가는 복합적 정체성과 동등한 시민권을 강조하기 위해 '북향민' 명칭을 채택했습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "북한이탈주민의 법적 명칭 중 '탈북민'과 '북향민'의 의미 차이를 바르게 비교한 것은? [강의록 12강]",
+        "o": ["탈북민은 미래지향적 용어이고, 북향민은 냉전 시대 체제 선전용 용어이다.", "탈북민은 과거 '탈출' 사건에 갇힌 분리와 타자화의 상징인 반면, 북향민은 고향을 존중하는 포용과 통합의 이름이다.", "북향민은 북한 국적을 그대로 보유한 사람을 뜻한다.", "두 용어는 법률상 동일한 의미로 아무런 차이가 없다."],
+        "a": 1,
+        "h": "탈출 행위의 낙인(그들) vs 이웃으로의 초대 및 통일의 연결고리(우리)의 대비입니다.",
+        "e": "탈북민은 과거의 탈출 사건으로 규정하는 타자화의 상징인 반면, 북향민은 북쪽에 고향을 둔 이웃으로서 사회 구성원으로 포용하는 의미를 갖습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "「북한이탈주민의 보호 및 정착지원에 관한 법률」 제1조(목적)에 명시된 핵심 내용이 아닌 것은? [교재 12장 12.1절]",
+        "o": ["군사분계선 이북지역에서 벗어나 대한민국의 보호를 받으려는 주민 대상", "정치, 경제, 사회, 문화 등 모든 생활 영역에서의 신속한 적응·정착", "적응 및 정착에 필요한 보호 및 지원에 관한 사항 규정", "북한 정권 타도를 위한 군사 훈련 및 파병 의무 부과"],
+        "a": 3,
+        "h": "신속한 사회적응과 자립을 위한 인도적·행정적 지원 법률입니다.",
+        "e": "북한이탈주민법 제1조는 군사분계선 이북지역 주민이 모든 생활 영역에서 신속히 적응·정착하는 데 필요한 보호와 지원을 목적으로 합니다. [교재 12장 12.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "교재와 강의에서 지적하는 북한이탈주민법의 근본적인 법적·철학적 한계는? [교재 12장 12.1절]",
+        "o": ["예산이 너무 과다하게 편성되어 국가 재정을 파탄 낸다는 점", "법률상 '보호'와 '지원'이 혼재되어 정책의 대상, 목적, 방법이 왜곡된다는 점", "북한이탈주민을 전원 강제 출국시키도록 규정한 점", "남한 주민에게 북한식 생활 방식을 강요하는 점"],
+        "a": 1,
+        "h": "안보적 통제(보호·감시)와 복지적 서비스(지원)가 뒤섞여 발생하는 문제입니다.",
+        "e": "북한이탈주민법은 안보적 관점의 보호(감시)와 복지적 관점의 지원이 혼재되어 차별적 시민권을 부여하고 낙인화를 초래한다는 비판을 받습니다. [교재 12장 12.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "교재에서 '탈북민을 지원하는 제도가 일반 국민과 구분되어 운영되는 것'이 초래하는 문제점으로 지적한 것은? [교재 12장 12.1절]",
+        "o": ["탈북민의 완전한 경제적 자립 달성", "탈북민의 낙인화를 영속화하고 '차별적 시민권'을 부여하는 문제", "모든 탈북민의 고위 공무원 자동 특채", "남북 간 문화적 차이의 즉각적 소멸"],
+        "a": 1,
+        "h": "별도의 특별 보호 대상자로 격리 관리함으로써 동등한 시민으로 통합되지 못하는 현상입니다.",
+        "e": "탈북민 지원 제도의 분리 운영은 탈북민을 구분 짓고 낙인화하여 온전한 보편적 시민권이 아닌 차별적 시민권에 머물게 만듭니다. [교재 12장 12.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "주승현 작가가 기고한 '조선족은 2등 국민, 우린 불가촉천민'에서 탈북민들이 남한 사회에 진정으로 요구한 핵심은? [강의록 12강]",
+        "o": ["특별한 배려나 경제적 지원보다 '동등한 국민'으로 받아들여 주는 것", "평생 일하지 않아도 되는 무상 연금 지급", "모든 탈북민에게 고급 승용차 무상 지급", "남한 전역에 북한식 협동농장 설립"],
+        "a": 0,
+        "h": "시혜적 배려나 물질적 지원보다 편견 없는 동등한 구성원으로서의 인정을 갈망했습니다.",
+        "e": "주승현은 특별한 환대나 경제적 지원이 없어도 좋으니 같은 국민으로 인정해 주기만 하면 능력껏 적응해 살 수 있다고 호소했습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "정병호(2004)가 비판한 남한 공공기관들의 탈북민에 대한 차별적·분절적 인식으로 잘못 연결된 것은? [교재 12장 12.1절]",
+        "o": ["통일부 - 동정의 대상(귀순동포)", "동회(주민센터) - 생활보호대상자 혹은 영세민", "경찰서 - 감시대상자이자 보호관찰이 필요한 사람", "노동부 - 최고의 전문 기술을 가진 우선 채용자"],
+        "a": 3,
+        "h": "노동부에서는 이들을 '실업자 혹은 무능력자'로 취급했다고 지적했습니다.",
+        "e": "정병호는 통일부는 동정 대상, 동회는 영세민, 경찰은 감시대상자, 노동부는 실업자나 무능력자로 대하며 학교는 지진아로 여긴다고 폭로했습니다. [교재 12장 12.1절]"
+    },
+    {
+        "type": "교재",
+        "q": "1962년부터 1977년까지 시행된 탈북민 관련 초기 법률과 그 특성 및 소관 부처는? [교재 12장 12.2절]",
+        "o": ["국가유공자 및 월남 귀순자 특별 원호법 - 안보·보훈·체제선전 차원 지원 - 원호처(국방부)", "귀순북한동포 보호법 - 사회복지 차원 지원 - 보건복지부", "북한이탈주민법 - 통일대비 차원 지원 - 통일부", "외국인처우기본법 - 다문화 차원 지원 - 법무부"],
+        "a": 0,
+        "h": "냉전 초기 원호처가 주관하던 안보 및 체제 승리 선전기입니다.",
+        "e": "1962~1977년에는 국가유공자 및 월남 귀순자 특별 원호법에 의해 원호처가 안보, 보훈, 체제선전 차원에서 관리했습니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1978년부터 1992년까지 시행된 법률로, 국가보훈처가 소관부처로서 보훈 및 선전 지원을 이어간 법률은? [교재 12장 12.2절]",
+        "o": ["월남 귀순용사 특별 보호법", "국가보안법", "사회보호법", "해외동포지원법"],
+        "a": 0,
+        "h": "군인이나 고위 귀순자를 용사로 칭송하던 시기의 법률입니다.",
+        "e": "1978~1992년에는 국가보훈처 소관의 '월남 귀순용사 특별 보호법'에 의해 지원이 이루어졌습니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1993년부터 1997년까지 '사회복지 차원'의 지원으로 전환되면서 보건복지부가 소관부처를 맡았던 법률은? [교재 12장 12.2절]",
+        "o": ["귀순북한동포 보호법", "월남 귀순용사 특별 보호법", "국민기초생활보장법", "재한외국인 처우 기본법"],
+        "a": 0,
+        "h": "보훈이나 국방에서 보건복지부로 이관되어 사회복지적 지원을 모색했던 시기입니다.",
+        "e": "1993~1997년에는 '귀순북한동포 보호법'에 기반하여 보건복지부가 사회복지 차원의 지원을 수행했습니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1997년 제정되어 현재까지 탈북민 지원의 근간이 되고 있으며, 통일대비 차원에서 통일부가 총괄하는 법률은? [교재 12장 12.2절]",
+        "o": ["북한이탈주민의 보호 및 정착지원에 관한 법률", "남북교류협력에 관한 법률", "재외동포의 출입국과 법적 지위에 관한 법률", "다문화가족지원법"],
+        "a": 0,
+        "h": "1997년 제정되어 자립과 자활, 정착 지원의 종합체계를 확립한 기본법입니다.",
+        "e": "1997년 통일부 소관의 '북한이탈주민의 보호 및 정착지원에 관한 법률'이 제정되어 통일대비 차원의 정착지원이 시작되었습니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "2014년 개정된 북한이탈주민법 제4조의3에 따라 정부가 '정착지원 기본계획'을 수립·시행해야 하는 주기는? [교재 12장 12.2절]",
+        "o": ["매년", "3년마다", "5년마다", "10년마다"],
+        "a": 1,
+        "h": "다문화가족기본계획(5년)과 달리 북한이탈주민 정착지원 기본계획은 3년 주기입니다.",
+        "e": "북한이탈주민법 제4조의3에 따르면 통일부장관은 3년마다 정착지원 기본계획을 수립·시행해야 합니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "워크북",
+        "q": "제1차 북한이탈주민 정착지원 기본계획(2015~2017)의 핵심적인 정책 성격과 방향성은? [워크북 12장]",
+        "o": ["생활밀착형 탈북민 정착지원", "탈북민의 남한사회 자립지원 강화", "사회적 통합지향형 정착지원", "통일 한반도 실현형 선도적 정착지원"],
+        "a": 1,
+        "h": "자립·자활 역량 강화와 교육 지원을 전면에 내세운 최초의 법정 종합계획입니다.",
+        "e": "제1차 기본계획(2015~2017)은 한국 최초의 법정 종합계획으로 '탈북민의 남한사회 자립지원'을 핵심 성격으로 합니다. [워크북 12장]"
+    },
+    {
+        "type": "교재",
+        "q": "제2차 북한이탈주민 정착지원 기본계획(2018~2020)의 핵심 성격과 주요 비전은? [교재 12장 12.2절]",
+        "o": ["탈북민의 남한사회 자립지원", "생활밀착형 탈북민 정착지원 (삶의 질을 높이고 따뜻한 이웃이 되는 정책)", "사회적 통합지향형 정착지원", "군사적 대북 전파 지원"],
+        "a": 1,
+        "h": "취약계층 보호 강화와 생활밀착형 서비스 확대를 중점에 두었습니다.",
+        "e": "제2차 기본계획(2018~2020)은 취약계층 보호와 일상생활 서비스를 확대한 '생활밀착형 탈북민 정착지원'입니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "제3차 북한이탈주민 정착지원 기본계획(2021~2023)의 공식 성격에 해당하는 것은? [강의요약]",
+        "o": ["남한사회 자립지원형", "취약계층 선별구호형", "사회적 통합지향형 정착지원", "해외 재이주 장려형"],
+        "a": 2,
+        "h": "포용적인 사회 환경 조성과 생산적 기여자로의 안착을 추구한 2021~2023 계획입니다.",
+        "e": "제3차 기본계획(2021~2023)은 '북한이탈주민이 이웃이 되는 따뜻한 사회 구현'을 비전으로 한 '사회적 통합지향형'입니다. [강의요약]"
+    },
+    {
+        "type": "교재",
+        "q": "제3차 북한이탈주민 정착지원 기본계획(2021~2023)의 3대 목표에 포함되지 않는 것은? [교재 12장 12.2절]",
+        "o": ["북한이탈주민에 대한 포용적인 우리 사회 환경 조성", "생산적 기여자로서 탈북민의 우리 사회 안정적 정착", "통일 미래를 지향하는 우리 사회 구성원으로의 안착", "탈북민의 정치활동 전면 금지 및 격리 수용"],
+        "a": 3,
+        "h": "포용 환경, 생산적 기여자, 통일 미래 지향이 3대 목표입니다.",
+        "e": "제3차 계획은 포용 환경 조성, 생산적 기여자 정착, 통일 미래 구성원 안착을 3대 목표로 수립했습니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "제4차 북한이탈주민 정착지원 기본계획(2024~2026)의 공식 비전은? [강의록 12강]",
+        "o": ["북한이탈주민과 함께하는 통일 한반도 구현", "열린 다문화사회와 선진 복지국가", "활기찬 새터민, 풍요로운 통일", "글로벌 상향혼과 조화로운 한반도"],
+        "a": 0,
+        "h": "통일 한반도를 향한 실질적 포용과 융합을 표방한 최신 기본계획입니다.",
+        "e": "제4차 기본계획(2024~2026)의 비전은 '북한이탈주민과 함께하는 통일 한반도 구현'입니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "정부가 2024년 탈북민에 대한 포용과 권익 신장을 위해 국가기념일로 제정한 날은? [강의록 12강]",
+        "o": ["북한이탈주민의 날 (7월 14일)", "세계인의 날 (5월 20일)", "다문화의 날 (10월 1일)", "한민족 통일의 날 (8월 15일)"],
+        "a": 0,
+        "h": "북한이탈주민법 시행일(1997년 7월 14일)을 기념하여 제정되었습니다.",
+        "e": "정부는 2024년 북한이탈주민법이 최초 시행된 날을 기려 7월 14일을 '북한이탈주민의 날' 국가기념일로 제정했습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "정부가 2025년부터 교육지원 대상을 대폭 확대한 내용은? [강의록 12강]",
+        "o": ["북한이탈주민 본인에서 '북한이탈주민 자녀(제3국 출생 포함)'로 확대", "남한 주민 대학생으로 축소", "북한 거주 가족으로 확대", "외국인 유학생 전원으로 확대"],
+        "a": 0,
+        "h": "사각지대에 놓여 있던 탈북민 자녀에 대한 학비 및 교육지원을 제도화했습니다.",
+        "e": "2025년부터 교육지원 대상을 북한이탈주민 본인뿐만 아니라 그 자녀까지 포괄하도록 확대 개선했습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "중앙정부 차원에서 30여 개 관계 부처와 지자체가 참여하여 탈북민 정책을 협의·조정하는 심의 기구는? [교재 12장 12.2절]",
+        "o": ["북한이탈주민 보호 및 정착지원협의회", "중앙외국인노동자심의회", "국가안전보장회의", "국회외교통일위원회"],
+        "a": 0,
+        "h": "통일부 소속으로 보호 결정과 부처 간 정책을 조율하는 정부 협의체입니다.",
+        "e": "통일부 주관으로 범정부 차원의 정책 조정과 보호 결정을 심의하는 기구는 '북한이탈주민 보호 및 정착지원협의회'입니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민이 국내 입국 후 거치게 되는 표준 정착 프로세스의 순서가 바르게 나열된 것은? [교재 12장 12.2절]",
+        "o": ["보호요청 및 이송 → 정부합동조사(임시보호) → 보호결정 → 하나원 정착준비 → 거주지 보호(5년) 및 민간참여", "하나원 교육 → 합동조사 → 보호요청 → 거주지 전입", "거주지 전입 → 보호결정 → 하나원 교육 → 합동조사", "보호결정 → 거주지 전입 → 하나원 교육 → 임시보호"],
+        "a": 0,
+        "h": "이송 후 신원조사를 거쳐 보호가 결정되면 하나원 교육 후 거주지로 전입합니다.",
+        "e": "탈북민은 입국 후 임시보호·조사를 거쳐 협의회에서 보호결정이 나면 하나원에서 교육을 받고 거주지 보호(5년)로 이어집니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "강의요약",
+        "q": "북한이탈주민정착지원사무소의 명칭으로, 탈북민이 입국 후 12주간 400시간의 사회적응 교육을 받는 통일부 소속 시설은? [강의요약]",
+        "o": ["국정원", "하나원", "탈북민 상담소", "탈북민 직업훈련소"],
+        "a": 1,
+        "h": "안성에 본원, 화천에 분소를 둔 대표적인 정착지원시설입니다.",
+        "e": "북한이탈주민정착지원사무소인 하나원은 12주간 400시간의 사회적응 교육을 전담하는 통일부 기관입니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "1999년 7월 개원한 안성 하나원 본원과 2012년 12월 개원한 화천 분소(제2하나원)의 특화 교육 기능 구분은? [교재 12장 12.2절]",
+        "o": ["본원: 여성 특화교육 / 분소: 남성 특화교육 및 직무교육", "본원: 남성 특화교육 / 분소: 여성 특화교육", "본원: 노인 전용 교육 / 분소: 유아 전용 교육", "본원: 농업 전용 교육 / 분소: 공업 전용 교육"],
+        "a": 0,
+        "h": "입국자의 다수를 차지하는 여성은 안성 본원에서 교육을 받습니다.",
+        "e": "안성 본원은 여성 특화교육을, 화천 분소는 남성 특화교육 및 직무교육을 중심으로 운영됩니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "하나원의 정규 교육과정(12주, 400시간)에서 가장 큰 비중을 차지하는 2대 핵심 교육 영역은? [강의록 12강]",
+        "o": ["우리사회 이해증진(157시간)과 진로지도 및 직업탐색(150시간)", "외국어 몰입교육과 해외연수", "군사 훈련과 격투기", "사설 경매 및 부동산 투자"],
+        "a": 0,
+        "h": "시장경제 적응 등 사회 이해와 취업을 위한 직업탐색이 대부분을 차지합니다.",
+        "e": "하나원 교육은 우리사회 이해증진(157시간)과 진로지도·직업탐색(150시간)이 핵심을 이룹니다. [강의록 12강]"
+    },
+    {
+        "type": "강의요약",
+        "q": "하나원을 수료하고 거주지로 전입하는 탈북민에게 8일(50시간)의 초기집중교육과 맞춤형 사례관리를 제공하는 정부위탁 민간기관은? [강의요약]",
+        "o": ["하나센터", "초기적응센터", "직업알선센터", "출입국외국인청"],
+        "a": 0,
+        "h": "전국 25개소에 설치된 지역적응센터입니다.",
+        "e": "하나센터는 지역사회에 전입한 탈북민에게 직접 서비스를 제공하는 최일선 지역적응센터(정부위탁 민간기관)입니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "하나센터에서 운영하는 지역적응 지원의 9개 세부 영역에 포함되지 않는 것은? [교재 12장 12.2절]",
+        "o": ["교육 및 진학 지원, 진로 및 취업 지원", "심리·정서 안정지원, 사회보장제도 교육", "법률지원, 지역통합사업, 인권교육, 가족통합", "선주민 주민등록 강제 말소 및 주택 강탈"],
+        "a": 3,
+        "h": "교육, 취업, 심리, 법률, 인권, 가족통합 등 전방위적 지역사회 적응 지원입니다.",
+        "e": "하나센터의 9대 영역은 교육·진학, 취업, 사회보장, 심리정서, 법률, 지역통합, 인권, 가족통합, 사후지원입니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민이 거주지에 도착한 직후 1~2일간 주택계약, 전입신고, 생활용품 구입 등을 동행 지원하는 자원봉사자 제도는? [교재 12장 12.2절]",
+        "o": ["정착도우미", "거주지보호관", "의용소방대원", "자율방범대원"],
+        "a": 0,
+        "h": "북한이탈주민법 시행령 제41조의2에 근거한 민간 자원봉사자 연계 제도입니다.",
+        "e": "정착도우미는 하나원을 수료한 탈북민의 신변을 보호하고 초기 생활 정착을 돕는 자원봉사자입니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민 지원체계에서 '지방자치단체(시·군·구 및 시·도)'에 배치되어 정착을 지원하는 전담 인력은? [교재 12장 12.2절]",
+        "o": ["거주지보호담당관", "취업보호담당관", "신변보호담당관", "출입국관리관"],
+        "a": 0,
+        "h": "고용센터의 취업보호, 경찰서의 신변보호와 대비되는 지자체 공무원입니다.",
+        "e": "지자체에는 거주지보호담당관, 고용센터에는 취업보호담당관, 경찰서에는 신변보호담당관이 배치됩니다. [교재 12장 12.2절]"
+    },
+    {
+        "type": "교재",
+        "q": "통일부 산하 공공기관으로서 정착금 지급, 전문상담사 운영, 취업 및 생활안정 종합서비스를 총괄하는 재단은? [강의록 12강]",
+        "o": ["남북하나재단 (북한이탈주민지원재단)", "한국이민재단", "한국건강가정진흥원", "사회보장정보원"],
+        "a": 0,
+        "h": "북한이탈주민법 제30조에 따라 설립된 정착 지원 중추 공공기관입니다.",
+        "e": "남북하나재단(북한이탈주민지원재단)은 정착금 지급, 하나센터 지원, 전문상담사 배치 등 종합서비스를 제공합니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민 정착금 제도 중 '취약계층 보호 가산금' 항목에 해당하지 않는 것은? [강의록 12강]",
+        "o": ["고령가산금 (만 60세 이상)", "장애가산금 및 장기치료가산금", "한부모가정 아동보호가산금 및 제3국 출생 자녀 양육가산금", "무제한 유흥비 가산금"],
+        "a": 3,
+        "h": "고령, 장애, 질병, 한부모, 제3국 출생 아동 등 취약 계층을 위해 지급됩니다.",
+        "e": "취약계층 보호가산금에는 고령, 장애, 장기치료, 한부모, 제3국 출생 자녀, 무연고청소년 가산금이 포함됩니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민의 자산형성을 돕기 위해 근로소득 저축액에 정부가 동일한 금액을 1:1로 매칭 지원하는 제도는? [강의록 12강]",
+        "o": ["미래행복통장", "청년도약계좌", "디딤씨앗통장", "희망키움통장"],
+        "a": 0,
+        "h": "주택구입, 창업, 교육 등을 위해 최대 4년간 소득의 30% 범위에서 매칭 지원합니다.",
+        "e": "미래행복통장은 탈북민의 자립 자산 형성을 위해 저축액과 동일한 금액을 정부가 매칭 적립해 주는 제도입니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민에 대한 사회보장 및 교육 특례 내용으로 옳은 것은? [강의록 12강]",
+        "o": ["국민연금 가입 특례(50~60세 미만 보호결정 시 5년만 납부해도 노령연금 수령 가능)", "모든 탈북민에게 매달 1,000만 원 기본소득 지급", "대학교 입학 시 모든 시험 면제 및 자동 박사 학위 수여", "건강보험 전액 면제 및 민간보험 무상 가입"],
+        "a": 0,
+        "h": "고령 탈북민을 위해 일반 국민(10년)과 달리 5년 납부 시 연금 수령이 가능하도록 특례를 둡니다.",
+        "e": "탈북민은 국민연금 5년 가입 특례, 대학 특례 편·입학, 국공립대 등록금 면제 등의 특례를 받습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "2025년 실태조사에서 나타난 탈북민의 인구학적 특성으로 옳은 것은? [강의록 12강]",
+        "o": ["여성 비율이 약 75.5%로 압도적이며, 40대와 수도권 거주자가 가장 많다.", "남성 비율이 90% 이상이다.", "농어촌 지역 거주자가 80% 이상이다.", "20세 미만 청소년이 70% 이상이다."],
+        "a": 0,
+        "h": "여초 현상, 40대 중심, 수도권(약 65%) 집중, 5년 이상 정착자가 대다수입니다.",
+        "e": "실태조사 결과 여성 비율 75.5%, 40대(26%), 수도권 거주(65.1%), 5년 이상 거주(80.6%)가 두드러집니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "2025년 탈북민 실태조사에서 탈북 동기 1위와 남한 생활 만족 이유 1위는? [강의록 12강]",
+        "o": ["탈북 동기: 식량 부족 / 만족 이유: 자유로운 삶을 살 수 있어서", "탈북 동기: K-pop 동경 / 만족 이유: 기후가 따뜻해서", "탈북 동기: 범죄 도피 / 만족 이유: 세금이 없어서", "탈북 동기: 무상 유학 / 만족 이유: 아파트 분양"],
+        "a": 0,
+        "h": "생존을 위한 식량난 극복과 남한에서 누리는 자유가 가장 높은 응답이었습니다.",
+        "e": "탈북 동기 1위는 '식량이 부족해서'(24.2%), 남한 생활 만족 이유 1위는 '자유로운 삶을 살 수 있어서'(41.5%)입니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민 실태조사에서 나타난 남한 사회 취업 및 경제생활의 현주소는? [강의록 12강]",
+        "o": ["고용률은 상승 추세이나 일반 국민과의 월평균 임금 격차(약 59만 원)가 여전히 존재한다.", "탈북민의 임금이 일반 국민보다 2배 이상 높다.", "탈북민의 99%가 대기업 정규직이다.", "모든 탈북민이 경제활동을 전면 거부하고 있다."],
+        "a": 0,
+        "h": "근로시간은 주 45시간으로 길지만 단순노무직 편중 등으로 임금 격차가 유지되고 있습니다.",
+        "e": "탈북민 고용률은 개선되고 있으나 일반 국민에 비해 임금이 낮고 임금 격차(59.1만 원)가 지속되고 있습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민 자녀 양육 실태조사에서 부모들이 호소한 가장 큰 어려움 1위는? [강의록 12강]",
+        "o": ["양육 및 교육비용 부담 (78.0%)", "자녀의 게임 중독", "자녀의 국적 상실", "자녀의 과도한 사교 활동"],
+        "a": 0,
+        "h": "사교육비와 학업 뒷바라지에 따르는 경제적 부담이 가장 컸습니다.",
+        "e": "만 18세 미만 자녀를 둔 탈북민의 78.0%가 양육·교육비용 부담을 가장 큰 어려움으로 꼽았습니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민들이 지난 1년간 차별이나 무시를 당했다고 응답한 가장 결정적인 이유(72.3%)는? [강의록 12강]",
+        "o": ["말투, 태도 등 '문화적 소통방식이 다르다는 점에서'", "한국 국적이 없어서", "피부색이 달라서", "나이가 너무 많아서"],
+        "a": 0,
+        "h": "외모는 같으나 억양과 사용하는 어휘의 차이로 인해 이방인 취급을 받습니다.",
+        "e": "차별 경험 이유 중 '문화적 소통방식이 다르다는 점'(72.3%)이 압도적으로 높아 문화적 이질감이 차별의 핵심 요인임을 보여줍니다. [강의록 12강]"
+    },
+    {
+        "type": "교재",
+        "q": "탈북민들이 일상에서 차별을 피하기 위해 출신지를 강원도 속초나 '조선족'으로 둘러대는 뼈아픈 이유는? [강의록 12강]",
+        "o": ["탈북민에 대한 강한 편견과 의심 때문에 탈북자보다 조선족이 취업이 더 잘되기 때문", "속초 오징어 축제에 참가하기 위해", "중국 비자를 무료로 받기 위해", "강원도 사투리가 유행하기 때문에"],
+        "a": 0,
+        "h": "게으르거나 간첩일지 모른다는 남한 사회의 편견과 배타성 때문입니다.",
+        "e": "주승현은 탈북민에 대한 사회적 불신으로 취업이 거부되므로 차라리 조선족이나 속초 출신이라고 속이는 현실을 고발했습니다. [강의록 12강]"
+    },
+    {
+        "type": "워크북",
+        "q": "소수자 운동의 3대 범주 중 '정부를 인정하고 소수자에 대한 차별을 시정하려는 것'을 목표로 하는 운동은? [워크북 12장]",
+        "o": ["개량주의", "급진주의", "후견주의", "보수주의"],
+        "a": 0,
+        "h": "신사회운동가와 인권운동가가 주도하며 국가의 정책적 개입을 이끌어내는 운동입니다.",
+        "e": "개량주의는 기존 헌정 체제를 인정하면서 법·제도 개선과 차별 시정을 국가에 요구하는 운동입니다. [워크북 12장]"
+    },
+    {
+        "type": "교재",
+        "q": "정부를 부인하거나 거부하며 국가폭력에 맞서 체제 전복과 권력 대항을 목표로 하는 소수자 운동 범주는? [교재 12장 12.3절]",
+        "o": ["급진주의", "개량주의", "후견주의", "온정주의"],
+        "a": 0,
+        "h": "사회주의자와 좌익무정부주의자 등이 주도하는 혁명적 운동입니다.",
+        "e": "급진주의는 지배 정부를 거부하고 체제 변혁과 국가폭력 분쇄를 지향합니다. [교재 12장 12.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "정부 정책을 보조·지지하며, 종교·자선·복지단체가 인도적 봉사와 상담에 주력하는 소수자 운동 범주는? [교재 12장 12.3절]",
+        "o": ["후견주의", "급진주의", "개량주의", "사회주의"],
+        "a": 0,
+        "h": "구조적 변화 요구보다는 정부가 미치지 못하는 영역을 민간 자선으로 돕는 방식입니다.",
+        "e": "후견주의는 체제 순응적 성격으로 정부 정책을 보조하며 동정과 복지 서비스 전달에 치중합니다. [교재 12장 12.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "한국 탈북민 운동의 일반적 특성으로 옳은 것은? [교재 12장 12.3절]",
+        "o": ["체제 옹호적 성향을 보이며 개량주의 혹은 후견주의적 성격을 띤다.", "체제를 전복하려는 급진주의 혁명 운동이 지배적이다.", "모든 탈북민이 진보 정당의 핵심 당원으로 활동한다.", "남한 정부와의 모든 대화를 일체 거부한다."],
+        "a": 0,
+        "h": "분단 현실과 낙인에 대한 두려움으로 체제 수용적이며 인권 옹호 및 자선 상담에 머무릅니다.",
+        "e": "탈북민 운동은 체제 옹호적 성향 속에서 인권 개선(개량주의)이나 적응 지원(후견주의) 중심의 성격을 띱니다. [교재 12장 12.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "1990년대 구타와 고문 등 인권침해 논란으로 '한국의 관타나모'라 불리다 2014년 명칭을 개명한 합동신문 시설은? [교재 12장 12.3절]",
+        "o": ["중앙합동신문센터 (현 북한이탈주민보호센터)", "하나원", "삼청교육대", "출입국외국인청"],
+        "a": 0,
+        "h": "인권단체들의 간첩조작 진상규명과 대응 운동으로 명칭과 운영 방식이 개편되었습니다.",
+        "e": "중앙합동신문센터는 밀실 독방 조사 등으로 악명을 떨치다 인권단체의 문제제기로 '북한이탈주민보호센터'로 개명되었습니다. [교재 12장 12.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2003년 탈북민 단체들이 국가인권위원회 진정과 소송을 통해 쟁취해 낸 권리는? [교재 12장 12.3절]",
+        "o": ["차별적인 '단수여권' 대신 일반 국민과 동일한 '복수여권' 발급", "운전면허 무시험 취득", "선거권 2표 행사권", "소득세 영구 면제권"],
+        "a": 0,
+        "h": "해외 출국 시마다 차별받던 단수여권 제도를 폐지시켰습니다.",
+        "e": "탈북민들은 소송을 통해 차별적이던 단수여권을 일반 국민과 동등한 복수여권으로 전환시켰습니다. [교재 12장 12.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "2016년 탈북민 단체들이 정부서울청사 앞에서 집회를 열고 스스로 권익을 주장한 사건은? [교재 12장 12.3절]",
+        "o": ["당사자가 배제되고 관료 재취업 도구로 전락한 '탈북민 없는 북한인권법' 시행 반대 집회", "남한 내 모든 공장 폐쇄 요구 집회", "북한으로의 집단 송환 요구 집회", "정착지원금 100배 인상 집회"],
+        "a": 0,
+        "h": "탈북민 정책의 주체로서 참여권을 보장하라고 외쳤던 집회입니다.",
+        "e": "탈북민들은 정책 사업이 퇴직 관료의 자리 만들기 도구로 전락하는 것에 반발하며 탈북민 없는 북한인권법 반대 집회를 열었습니다. [교재 12장 12.3절]"
+    },
+    {
+        "type": "교재",
+        "q": "최인훈의 소설 『광장』을 인용하며 12강이 던진 궁극적 화두는? [교재 12장 12.3절]",
+        "o": ["탈북민을 밀실과 광장의 억압 속 보호 대상이 아닌, 동등하게 대화하는 '시민'으로 바라보는 것", "남한 주민이 북한으로 모두 이주해야 한다는 것", "모든 광장을 폐쇄하고 밀실만 남겨야 한다는 것", "국민국가 체제를 폐기하고 무정부 상태로 가야 한다는 것"],
+        "a": 0,
+        "h": "보호와 감시의 대상에서 자기 목소리를 내는 대등한 시민으로의 전환입니다.",
+        "e": "강의는 소설 광장을 통해 탈북민을 감시와 보호의 대상이 아닌 당당히 광장에서 목소리를 내는 온전한 시민으로 승인할 것을 강조합니다. [교재 12장 12.3절]"
+    },
+    {
+        "type": "보충",
+        "q": "2025년 출제 키워드인 '두 국민 전략'의 관점에서 신자유주의가 탈북민을 규정하는 부정적 시선은? [2025 출제/교재 12장 12.1절]",
+        "o": ["국가 보조금에 의존하는 '2등 국민', '나쁜 국민', '기생적 국민'으로 낙인찍는 것", "최고의 모범 시민으로 칭송하는 것", "절대적 투자자로 우대하는 것", "외교관으로 채용하는 것"],
+        "a": 0,
+        "h": "생산적 국민과 기생적 국민으로 갈라치기하는 영국의 신자유주의 통치 전략입니다.",
+        "e": "신자유주의 두 국민 전략은 탈북민을 보조금을 축내는 기생적 국민이자 2등 국민으로 차별하고 배제합니다. [2025 출제]"
+        }
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var allQuestions = [];   // 검사를 통과한 전체 문제
+    var questions = [];      // 지금 풀고 있는 문제 묶음(전체 또는 틀린 문제)
+    var curIdx = 0;
+    var wrongCount = 0;      // 현재 문제에서 틀린 횟수
+    var correctFirst = 0;    // 이번 회차에서 한 번에 맞힌 문제 수
+    var missed = [];         // 이번 회차에서 한 번이라도 틀린 문제
+
+    document.title = '사회복지와 문화다양성 퀴즈 [제' + LECTURE.no + '장]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '장: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        allQuestions = list;
+        document.getElementById('problem-screen').style.display = 'none';
+        beginRound(list);
+    }
+
+    // 한 회차 시작: 전체 문제 또는 틀린 문제만 받아서 처음부터 진행
+    function beginRound(list) {
+        questions = list;
+        curIdx = 0;
+        correctFirst = 0;
+        missed = [];
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        updateScore();
+        window.scrollTo(0, 0);
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (allQuestions.indexOf(q) + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            if (wrongCount === 0) { correctFirst++; updateScore(); }
+            showExplanation();
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) missed.push(q);
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 풀던 중에 누르면 한 번 물어봅니다. (묻지 않으려면 if 문 세 줄을 지우세요)
+    function goList() {
+        if (curIdx > 0 && !confirm('퀴즈를 그만하고 목록으로 갈까요?\n지금까지 푼 기록은 저장되지 않아요.')) return;
+        location.href = 'index.html';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    /* ---------- 점수와 다시 풀기 ---------- */
+    // 한 번에 맞힌 문제만 점수로 셉니다. (힌트를 본 뒤 맞히면 점수에 넣지 않아요)
+    function updateScore() {
+        document.getElementById('score-text').textContent = '한 번에 맞힌 문제 ' + correctFirst + '개';
+    }
+
+    function showResult() {
+        var total = questions.length;
+        var score = Math.round(correctFirst / total * 100);
+        var isRetry = total < allQuestions.length;
+
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        document.getElementById('result-title').textContent = isRetry ? '🔁 틀린 문제 복습을 마쳤습니다!' : '🎊 학습을 마쳤습니다!';
+        document.getElementById('result-score').textContent = score + '점';
+        document.getElementById('result-detail').textContent =
+            (isRetry ? '복습한 ' : '전체 ') + total + '문제 중 한 번에 맞힌 문제 ' + correctFirst + '개 (100점 만점)';
+
+        var msg;
+        if (score >= 90) msg = '진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        else if (score >= 70) msg = '잘하고 계세요! 틀린 문제만 한 번 더 풀면 더 단단해져요.';
+        else msg = '괜찮아요. 틀린 문제를 해설과 함께 다시 풀어 보면 금방 늘어요.';
+        document.getElementById('result-msg').textContent = msg;
+
+        var details = document.getElementById('missed-details');
+        var list = document.getElementById('missed-list');
+        list.innerHTML = '';
+        missed.forEach(function (m) {
+            var li = document.createElement('li');
+            li.value = allQuestions.indexOf(m) + 1;
+            li.textContent = m.q;
+            list.appendChild(li);
+        });
+        details.open = false;
+        details.style.display = missed.length ? 'block' : 'none';
+        document.getElementById('missed-summary').textContent = '이번에 틀린 문제 ' + missed.length + '개 보기';
+
+        var retryBtn = document.getElementById('retry-missed-btn');
+        retryBtn.textContent = '❌ 틀린 문제만 다시 풀기 (' + missed.length + '문제)';
+        retryBtn.style.display = missed.length ? 'block' : 'none';
+
+        window.scrollTo(0, 0);
+    }
+
+    function retryAll() { beginRound(allQuestions); }
+    function retryMissed() { if (missed.length) beginRound(missed.slice()); }
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회복지와 문화다양성 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* 눈이 편한 차분한 초록 계열 (index.html의 플래시카드 색과 맞춤) */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #2f7d5b 0%, #1b4332 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f0f7f2; color: #1b4332; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #cfe8d8; color: #1b4332; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #1f6b46; background: #e3f1e8; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #1f6b46; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #2e7d5b; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 장 설정: 새 장을 만들 때 번호(1~15)와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 12, title: "탈북민 정책" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 화면 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 군사분계선 이북지역에 주소 등을 두고 북한을 벗어난 후 외국 국적을 취득하지 아니한 자의 공식 법률 용어는? [강의요약]", "a": "「북한이탈주민의 보호 및 정착지원에 관한 법률」 제2조 제1호에 규정된 '북한이탈주민'입니다."},
+    {"q": "★★★ 성격과 법적·역사적 의미가 전혀 다른 탈북민 호칭은? [워크북 12장]", "a": "냉전기 적에게 투항·전향했다는 의미의 귀순 계열(북한귀순용사, 귀순북한동포 등)과 구분되는 중립적 법적 용어인 '북한이탈주민'입니다."},
+    {"q": "★★☆ 2004년 국민 공모를 통해 '새로운 터전에 정착한 주민'이란 뜻으로 만들었으나 2008년 사용 자제된 용어는? [교재 12장 12.1절]", "a": "탈북자를 먹고살기 위해 넘어온 자로 비하한다는 당사자 반발로 자제된 '새터민'입니다."},
+    {"q": "★★★ 정부가 '북한에 고향을 둔 사람'이자 동등한 시민(North Korean-born citizens)임을 강조하며 선정한 포용적 용어는? [강의록 12강]", "a": "과거의 탈출 사건 낙인을 벗고 고향의 보편성과 이웃으로의 초대를 담은 '북향민'입니다."},
+    {"q": "★★☆ 탈북민과 북향민의 의미 차이를 사회적 관계와 의미에서 비교하면? [강의록 12강]", "a": "탈북민은 과거 탈출 사건에 갇힌 분리와 타자화의 상징인 반면, 북향민은 고향을 존중하는 통합과 이웃으로의 초대이자 통일의 연결고리입니다."},
+    {"q": "★★☆ 「북한이탈주민법」 제1조에 규정된 법률의 궁극적 제정 목적은? [교재 12장 12.1절]", "a": "군사분계선 이북지역 주민이 정치, 경제, 사회, 문화 등 모든 생활 영역에서 '신속히 적응·정착하는 데 필요한 보호 및 지원' 규정입니다."},
+    {"q": "★★★ 교재와 강의에서 지적하는 북한이탈주민법의 근본적인 법적·철학적 한계는? [교재 12장 12.1절]", "a": "안보적 통제인 '보호'와 복지적 서비스인 '지원'이 혼재되어 정책의 대상, 목적, 방법이 왜곡되고 있다는 점입니다."},
+    {"q": "★★★ 탈북민을 일반 국민과 분리하여 지원하는 제도가 초래하는 결정적 문제는? [교재 12장 12.1절]", "a": "탈북민에 대한 낙인화를 영속화하고 동등한 시민권이 아닌 '차별적 시민권'을 부여하는 문제입니다."},
+    {"q": "★★☆ 주승현 작가가 기고한 '우린 불가촉천민'에서 탈북민들이 남한 사회에 진정으로 요구한 바는? [강의록 12강]", "a": "특별한 배려나 경제적 지원보다 남한 주민과 똑같이 자기 능력껏 살 수 있는 '동등한 국민'으로 받아들여 주는 것입니다."},
+    {"q": "★★☆ 정병호(2004)가 비판한 남한 공공기관들의 탈북민에 대한 분절적 인식은? [교재 12장 12.1절]", "a": "통일부는 동정 대상, 주민센터는 영세민, 노동부는 실업자·무능력자, 경찰서는 감시대상자, 학교는 지진아로 바라보는 시선입니다."},
+    {"q": "★★★ 1962~1977년 안보·보훈·체제선전 차원에서 원호처(국방부)가 관할한 초기 법률은? [교재 12장 12.2절]", "a": "「국가유공자 및 월남 귀순자 특별 원호법」입니다."},
+    {"q": "★★☆ 1978~1992년 국가보훈처가 소관부처로서 보훈 및 선전 지원을 이어간 법률은? [교재 12장 12.2절]", "a": "「월남 귀순용사 특별 보호법」입니다."},
+    {"q": "★★☆ 1993~1997년 보건복지부가 소관부처를 맡아 '사회복지 차원'의 지원을 시도한 법률은? [교재 12장 12.2절]", "a": "「귀순북한동포 보호법」입니다."},
+    {"q": "★★★ 1997년 제정되어 통일대비 차원에서 통일부가 총괄하며 자립·자활에 중점을 둔 기본법률은? [교재 12장 12.2절]", "a": "「북한이탈주민의 보호 및 정착지원에 관한 법률」입니다."},
+    {"q": "★★☆ 북한이탈주민법 제4조의3에 따른 '정착지원 기본계획'의 수립 주기는? [교재 12장 12.2절]", "a": "통일부장관이 관계 부처와 협의하여 '3년마다' 수립·시행합니다."},
+    {"q": "★★★ 제1차 북한이탈주민 정착지원 기본계획(2015~2017)의 핵심 성격과 방향성은? [워크북 12장]", "a": "자립·자활 역량 강화를 전면에 내세운 한국 최초의 법정 종합계획인 '탈북민의 남한사회 자립지원'입니다."},
+    {"q": "★★☆ 제2차 북한이탈주민 정착지원 기본계획(2018~2020)의 핵심 성격은? [교재 12장 12.2절]", "a": "취약계층 보호를 강화하고 삶의 질을 높이는 '생활밀착형 탈북민 정착지원'입니다."},
+    {"q": "★★★ 제3차 북한이탈주민 정착지원 기본계획(2021~2023)의 공식 성격은? [강의요약]", "a": "이웃이 되는 따뜻한 사회 구현을 표방한 '사회적 통합지향형 정착지원'입니다."},
+    {"q": "★★☆ 제3차 기본계획(2021~2023)의 3대 핵심 목표는? [교재 12장 12.2절]", "a": "포용적인 우리 사회 환경 조성, 생산적 기여자로서 안정적 정착, 통일 미래를 지향하는 구성원으로의 안착입니다."},
+    {"q": "★★☆ 제4차 북한이탈주민 정착지원 기본계획(2024~2026)의 공식 비전은? [강의록 12강]", "a": "'북한이탈주민과 함께하는 통일 한반도 구현(통일 통합지향형)'입니다."},
+    {"q": "★★☆ 2024년 북한이탈주민법 시행일(7.14)을 기념하여 제정된 국가기념일은? [강의록 12강]", "a": "7월 14일 '북한이탈주민의 날'입니다."},
+    {"q": "★★☆ 2025년부터 대폭 확대된 탈북민 교육지원 대상의 핵심 변화는? [강의록 12강]", "a": "교육지원 대상을 북한이탈주민 본인에서 '북한이탈주민 자녀(제3국 출생 포함)'까지 포괄하도록 확대했습니다."},
+    {"q": "★★☆ 범정부 차원에서 30여 개 관계 부처와 지자체가 참여하는 탈북민 정책 협의·조정 심의기구는? [교재 12장 12.2절]", "a": "통일부 소속의 '북한이탈주민 보호 및 정착지원협의회'입니다."},
+    {"q": "★★★ 탈북민의 표준 정착 프로세스 5단계 순서는? [교재 12장 12.2절]", "a": "보호요청 및 국내이송 → 조사 및 임시보호(국정원) → 보호결정(협의회) → 하나원 정착준비 → 거주지 보호(5년) 및 민간참여 순입니다."},
+    {"q": "★★★ 탈북민이 입국 후 12주간 400시간의 사회적응 교육을 받는 통일부 소속 시설은? [강의요약]", "a": "북한이탈주민정착지원사무소인 '하나원'입니다."},
+    {"q": "★★☆ 하나원 안성 본원(1999)과 화천 분소(2012 제2하나원)의 특화 기능 구분은? [교재 12장 12.2절]", "a": "안성 본원은 '여성 특화교육', 화천 분소는 '남성 특화교육 및 직무교육'으로 특화 운영됩니다."},
+    {"q": "★★☆ 하나원 400시간 정규 교육과정에서 가장 비중이 큰 2대 핵심 영역은? [강의록 12강]", "a": "시장경제 적응 등 '우리사회 이해증진(157h)'과 '진로지도 및 직업탐색(150h)'입니다."},
+    {"q": "★★★ 거주지 전입 탈북민에게 8일(50시간) 초기집중교육과 맞춤형 사례관리를 제공하는 정부위탁 민간기관은? [강의요약]", "a": "전국 25개소에 설치된 지역적응센터인 '하나센터'입니다."},
+    {"q": "★★☆ 하나센터가 수행하는 지역적응 심화지원의 9개 영역은? [교재 12장 12.2절]", "a": "교육·진학, 진로·취업, 사회보장제도, 심리·정서 안정, 법률지원, 지역통합사업, 인권교육, 가족통합, 사후지원입니다."},
+    {"q": "★★☆ 탈북민의 거주지 도착 직후 1~2일간 주택계약, 전입신고, 생활용품 구입을 동행하는 자원봉사자는? [교재 12장 12.2절]", "a": "지역적응센터 소속 민간자원봉사자인 '정착도우미'입니다."},
+    {"q": "★★☆ 탈북민 지원체계에서 지자체(시·군·구 및 시·도)에 배치되는 전담 공무원은? [교재 12장 12.2절]", "a": "신변안전과 초기 생활안정을 지원하는 '거주지보호담당관'입니다."},
+    {"q": "★★☆ 통일부 산하 공공기관으로서 정착금 지급, 전문상담사 운영, 종합서비스를 총괄하는 재단은? [강의록 12강]", "a": "북한이탈주민지원재단인 '남북하나재단'입니다."},
+    {"q": "★★☆ 탈북민 정착금 제도 중 '취약계층 보호 가산금'의 지급 대상은? [강의록 12강]", "a": "고령자(만 60세 이상), 장애인, 장기치료환자, 한부모가정 아동, 제3국 출생 자녀, 무연고 청소년 등입니다."},
+    {"q": "★★☆ 탈북민의 자산형성을 위해 근로소득 저축액에 정부가 1:1로 동일 금액을 매칭 지원하는 제도는? [강의록 12강]", "a": "최대 4년간 지원되는 '미래행복통장'입니다."},
+    {"q": "★★☆ 탈북민에 대한 사회보장 특례 중 '국민연금 가입 특례'의 내용은? [강의록 12강]", "a": "보호결정 당시 50세 이상~60세 미만인 경우 일반 국민(10년)과 달리 '5년만 가입·납부해도' 노령연금을 수령할 수 있습니다."},
+    {"q": "★★☆ 탈북민의 인구학적 특성 중 성별, 연령대, 거주지의 주요 분포는? [강의록 12강]", "a": "여성 비율 약 75.5%(여초), 40대 중심, 수도권 거주 65.1%, 5년 이상 정착자가 80% 이상입니다."},
+    {"q": "★★☆ 2025년 실태조사에서 나타난 탈북 동기 1위와 남한 생활 만족 이유 1위는? [강의록 12강]", "a": "탈북 동기 1위는 '식량이 부족해서(24.2%)', 남한 생활 만족 이유 1위는 '자유로운 삶을 살 수 있어서(41.5%)'입니다."},
+    {"q": "★★☆ 탈북민 임금근로자의 경제생활 실태와 일반 국민과의 격차는? [강의록 12강]", "a": "평균 주당 근로시간은 45시간으로 더 길지만, 월평균 임금은 일반 국민 대비 '약 59.1만 원' 낮아 임금 격차가 유지되고 있습니다."},
+    {"q": "★★☆ 만 18세 미만 자녀를 둔 탈북민 부모들이 호소한 가장 큰 어려움(78.0%)은? [강의록 12강]", "a": "사교육비와 학업 뒷바라지에 따르는 '양육 및 교육비용 부담'입니다."},
+    {"q": "★★★ 탈북민들이 남한 사회에서 차별이나 무시를 당했다고 응답한 가장 압도적인 이유(72.3%)는? [강의록 12강]", "a": "말투, 억양, 생활 태도 등 '문화적 소통방식이 다르다는 점'입니다."},
+    {"q": "★★☆ 탈북민들이 일상과 취업 현장에서 출신지를 속초나 조선족으로 둘러대는 이유는? [강의록 12강]", "a": "탈북민에 대한 사회적 의심, 경계, 불신으로 취업이 거부되는 반면 조선족은 받아주는 현실 때문입니다."},
+    {"q": "★★★ 정부를 인정하고 법·제도 개선과 차별 시정을 국가에 요구하는 소수자 운동 범주는? [워크북 12장]", "a": "신사회운동가와 인권운동가가 주도하는 '개량주의(Reformism)'입니다."},
+    {"q": "★★☆ 정부를 부인·거부하며 체제 전복과 국가폭력 대항을 목표로 하는 소수자 운동 범주는? [교재 12장 12.3절]", "a": "사회주의자와 좌익무정부주의자가 주도하는 '급진주의(Radicalism)'입니다."},
+    {"q": "★★☆ 정부 정책을 보조·지지하며 종교·자선·복지단체가 상담과 자선봉사에 치중하는 소수자 운동은? [교재 12장 12.3절]", "a": "체제 순응적 성격으로 구조적 개혁 요구를 자제하는 '후견주의(Paternalism)'입니다."},
+    {"q": "★★★ 한국 탈북민 운동이 지니는 일반적인 3대 운동 특성은? [교재 12장 12.3절]", "a": "체제 옹호적 성향 속 개량주의 혹은 후견주의적 성격, 차별 개선 및 적응 상담 중심의 목표, NGO 중심의 주체입니다."},
+    {"q": "★★☆ 독방 조사와 간첩조작 논란으로 '한국의 관타나모'라 불리다 2014년 개명된 시설은? [교재 12장 12.3절]", "a": "인권단체의 진상규명 운동으로 개편된 '중앙합동신문센터(현 북한이탈주민보호센터)'입니다."},
+    {"q": "★★☆ 2003년 탈북민 단체들이 소송과 인권위 진정을 통해 쟁취한 권리는? [교재 12장 12.3절]", "a": "차별적인 단수여권 발급을 폐지하고 일반 국민과 동등한 '복수여권 발급' 및 발급 기간 단축을 쟁취했습니다."},
+    {"q": "★★☆ 2016년 탈북민 단체들이 관료 중심 행정을 비판하며 주도한 당사자 권익 집회는? [교재 12장 12.3절]", "a": "퇴직 관료 재취업 도구화를 규탄한 '탈북민 없는 북한인권법 시행 반대' 기자회견 및 집회입니다."},
+    {"q": "★★☆ 2025년 출제 키워드인 신자유주의 '두 국민 전략'이 탈북민에게 씌우는 부정적 낙인은? [2025 출제]", "a": "시장 경쟁력이 없어 국가 보조금에 의존하는 '2등 국민', '나쁜 국민', '기생적 국민'으로의 타자화입니다."},
+    {"q": "★★★ 최인훈의 소설 『광장』을 통해 12강이 사회복지사에게 던지는 궁극적 실천 화두는? [교재 12장 12.3절]", "a": "탈북민을 보호와 감시의 대상에 가두지 않고, 광장에서 자기 목소리를 내며 대화하는 '동등한 시민'으로 승인하고 연대하는 것입니다."}
+    ];</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '장 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '장 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,120})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>
